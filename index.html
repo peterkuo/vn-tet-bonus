@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Vietnam 13th-month salary & Tet bonus PIT calculator — compare lump-sum monthly withholding vs splitting across months and annual quyết toán thuế.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN 13th Month &amp; Tet Bonus">
+  <meta property="og:description" content="Compare lump-sum Vietnam Tet bonus PIT withholding vs multi-month split payouts and annual settlement offline.">
+  <title>VN 13th Month &amp; Tet Bonus</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN 13th Month &amp; Tet Bonus</strong>
+          <span class="region-badge" data-text="regionBadge">VN Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Tet bonus take-home (lump sum)</span>
+        <span id="statusPill" class="status-pill" data-status="spike">Bracket jump</span>
+      </div>
+      <div class="hero-metric">
+        <output id="netBonusValue" dir="ltr">0M ₫</output>
+        <span id="effRateLine" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="heroFootLabel">Over-withheld vs annual settlement</span>
+        <strong id="refundDiffValue" class="num" dir="ltr">0 ₫</strong>
+      </div>
+      <div class="split-pills" role="group" aria-label="Split payout months">
+        <span class="split-label" data-text="splitPlanLabel">Compare split payout</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-split="2" data-text="split2">2 mos</button>
+          <button type="button" class="pill-sm" data-split="3" data-text="split3">3 mos</button>
+          <button type="button" class="pill-sm" data-split="4" data-text="split4">4 mos</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="num-grid">
+        <div class="field">
+          <label for="salary" class="label" data-text="salaryLabel">Monthly gross salary (M VND)</label>
+          <div class="stepper">
+            <button id="salaryDown" type="button" aria-label="-5">−5</button>
+            <input id="salary" type="number" inputmode="decimal" min="1" max="500" step="0.5" value="25">
+            <button id="salaryUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <input id="salaryRange" type="range" min="5" max="150" step="1" value="25" aria-label="Monthly salary slider">
+          <small id="shuiSub" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="bonus" class="label" data-text="bonusLabel">13th month / Tet bonus (M VND)</label>
+          <div class="stepper">
+            <button id="bonusDown" type="button" aria-label="-5">−5</button>
+            <input id="bonus" type="number" inputmode="decimal" min="0" max="1500" step="0.5" value="25">
+            <button id="bonusUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <div class="mult-row" role="group" aria-label="Bonus salary multiplier">
+            <button type="button" class="mult-btn" data-mult="1">1×</button>
+            <button type="button" class="mult-btn" data-mult="1.5">1.5×</button>
+            <button type="button" class="mult-btn" data-mult="2">2×</button>
+            <button type="button" class="mult-btn" data-mult="3">3×</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="depLabel">Registered dependents</span>
+        <div class="dep-row" role="group" aria-label="Dependents">
+          <button type="button" class="seg-btn" data-dep="0">0</button>
+          <button type="button" class="seg-btn" data-dep="1">1</button>
+          <button type="button" class="seg-btn" data-dep="2">2</button>
+          <button type="button" class="seg-btn" data-dep="3">3</button>
+          <button type="button" class="seg-btn" data-dep="4">4</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Bonus Payout Comparison (Net vs PIT)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-net"></i><span data-text="chartLegendNet">Net bonus</span></span>
+          <span class="leg-item"><i class="swatch swatch-tax"></i><span data-text="chartLegendTax">Bonus PIT</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="taxSvg" viewBox="0 0 640 198" role="img" aria-label="Tet bonus net vs PIT comparison chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdLumpNet">Lump-sum net</span>
+          <strong id="bdLumpNet" class="num accent-text" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdLumpPit">Lump-sum PIT</span>
+          <strong id="bdLumpPit" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSplitSave">Saved by split</span>
+          <strong id="bdSplitSave" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdRefund">Settlement refund</span>
+          <strong id="bdRefund" class="num" dir="ltr">0 ₫</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="taxRuleHeading">PIT Calculation Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-rule="pit2026" data-text="taxRule2026">2026 PIT (15.5M / 6.2M · 5 brackets)</button>
+        <button type="button" class="rule-btn" data-tax-rule="pit2025" data-text="taxRule2025">2025 PIT (11.0M / 4.4M · 7 brackets)</button>
+      </div>
+      <p data-text="taxRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="vn-tet-bonus.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-tet-bonus&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

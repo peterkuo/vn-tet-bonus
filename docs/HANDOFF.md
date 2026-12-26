@@ -1,0 +1,47 @@
+# vn-tet-bonus 專案交接
+
+## 專案定位與地區標記
+- **產品名稱**：VN 13th Month & Tet Bonus（中文：越南 13 薪與年終獎金稅負 / 越文：Thuế Thưởng Tết & Tháng 13）
+- **Slug / Repo**：`vn-tet-bonus` / `peterkuo/vn-tet-bonus`（待 GH 發布員統一建倉）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`VN`**（公開清單 `webApps` 標記 `data-region="VN"`）。
+- **語系政策**：產品內文 UI 支援 `vi` + `en`（其餘首選語系自動回退 `en`）；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並標註適用越南（VN）。
+- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首純文字顯示 `v001 · Beta by TaiOne`）。
+
+## 檔案分工、雙導流與離線單檔
+- `calc.js`：越南 2026 5 級距（15.5M / 6.2M）與 2025 7 級距（11M / 4.4M）個人所得稅引擎、SHUI 上限與 13 薪／Thưởng Tết 免繳社保邏輯，以及「單月併計 vs 分 2–4 月發放 vs 年度結算（Quyết toán）」比較。
+- `index.html` / `app.js` / `style.css` / `locales.js`：暖紙極簡 UI、純 SVG 對比條形圖、`tabular-nums` 等寬數字、雙導流（`#share` 於「？」頂端、`#moreApps` 與 `#feedback` 於「？」底部）。
+- `offline.html`：由 `node tools/prepare-preview.mjs` 產出之零 CDN 單檔離線版，僅保留 `#moreApps` 與 `#feedback` 白名單連結及完整 MIT License。
+
+## 本機預覽、測試與品質閘門
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
+共用庫品質閘門：
+```sh
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs vn-tet-bonus --strict
+node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-tet-bonus
+```
+
+## GitHub 儲存庫、Pages 與發布狀態
+- **本機 Git**：已於獨立目錄初始化 `main` 分支並完成乾淨 `v001 · Beta` 提交（`git status --porcelain` 為空）。
+- **待辦交接**：**待 GH 發布員統一建倉（`peterkuo/vn-tet-bonus`）、推送 `origin/main`、啟用 GitHub Pages（`https://peterkuo.github.io/vn-tet-bonus/`）與投遞 `directory-queue`（附 `data-region="VN"` 與 `Beta` 標記）**。
+- **Local 測試清單**：已透過 `catalog.mjs --add vn-tet-bonus "VN 13th Month & Tet Bonus"` 登記。
+
+## 已測項目與結果
+- `node tools/icons.mjs`：PASS（產生 `icons/app-180.png`、`app-192.png`、`app-512.png`）
+- `node tools/prepare-preview.mjs`：PASS（確認 `v001`，產出零 CDN 單檔 `offline.html`）
+- `node --test tools/verify.mjs`：19/19 PASS（含 `calc.js` SHUI 上限／13 薪免社保／單月併計 vs 分月 vs 年度 Quyết toán 退稅與 2025/2026 對照、`[vi, en]` 語系回退、18 語系 `directory-names.json`、雙導流白名單與 SW 一致性）
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs vn-tet-bonus --strict`：PASS（0 error, 0 warn）
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-tet-bonus`：PASS（5/5 gates）
+- 無頭 Edge 深度互動與 Hit-Test（`1280x800` 與 `390x844`、`vi`/`en` 切換、`file://offline.html`、倍率/分月/Reset+Undo/`?` 彈窗 2025 稅制切換、`#share` 與 `#moreApps`）：ALL PASS（0 溢位、0 遮擋、手機按鈕全數 ≥ 44×44px）
+
+## 免責與法規常數依據
+- 主畫面結果區與「？」說明頁皆明示「僅供本機試算參考，非正式法律／稅務／財務意見」。
+- 法規依據：Law 109/2025/QH15（2026 年 5 級距累進稅率 5%–35%）、Resolution 110/2025/UBTVQH15（本人 15.5M / 扶養人 6.2M）、Decree 161/2026/ND-CP（2026/7/1 起 BHXH/BHYT 上限 50.6M = 20 × 2.53M）、Decree 293/2025/ND-CP（2026/1/1 起 Region I BHTN 上限 106.2M = 20 × 5.31M），並內建 2025 舊制（11M / 4.4M、7 級距、46.8M / 99.2M 上限）切換供跨年對照。
+
+## 已知限制與下一步
+- BHTN 保險上限以越南 Region I（河內、胡志明市核心區）為預設目安；實際跨年發放（12 月與 1 月）屬不同稅務年度現金制（Cash-basis），年度最終退補稅仍以公司或個人 Quyết toán thuế 申報為準。
+- 待 GH 發布員完成遠端建倉與 Pages 啟用；日後轉正（移除 `Beta`）前須補齊 5 角色黑盒假人驗貨（Persona QA）與全 18 語系 UI 擴充。

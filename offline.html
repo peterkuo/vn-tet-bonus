@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Vietnam 13th-month salary & Tet bonus PIT calculator — compare lump-sum monthly withholding vs splitting across months and annual quyết toán thuế.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN 13th Month &amp; Tet Bonus">
+  <meta property="og:description" content="Compare lump-sum Vietnam Tet bonus PIT withholding vs multi-month split payouts and annual settlement offline.">
+  <title>VN 13th Month &amp; Tet Bonus</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="low"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="spike"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#netBonusValue {
+  font-size: clamp(2.05rem, 6.8vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.83rem }
+.accent-text { color: var(--accent) }
+
+.split-pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.split-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.mult-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mult-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.mult-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.dep-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.swatch-net { background: var(--accent) }
+.swatch-tax { background: #c56a52 }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#taxSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.9rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  margin-bottom: .5rem;
+  background: var(--soft);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN 13th Month &amp; Tet Bonus</strong>
+          <span class="region-badge" data-text="regionBadge">VN Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Tet bonus take-home (lump sum)</span>
+        <span id="statusPill" class="status-pill" data-status="spike">Bracket jump</span>
+      </div>
+      <div class="hero-metric">
+        <output id="netBonusValue" dir="ltr">0M ₫</output>
+        <span id="effRateLine" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="heroFootLabel">Over-withheld vs annual settlement</span>
+        <strong id="refundDiffValue" class="num" dir="ltr">0 ₫</strong>
+      </div>
+      <div class="split-pills" role="group" aria-label="Split payout months">
+        <span class="split-label" data-text="splitPlanLabel">Compare split payout</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-split="2" data-text="split2">2 mos</button>
+          <button type="button" class="pill-sm" data-split="3" data-text="split3">3 mos</button>
+          <button type="button" class="pill-sm" data-split="4" data-text="split4">4 mos</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="num-grid">
+        <div class="field">
+          <label for="salary" class="label" data-text="salaryLabel">Monthly gross salary (M VND)</label>
+          <div class="stepper">
+            <button id="salaryDown" type="button" aria-label="-5">−5</button>
+            <input id="salary" type="number" inputmode="decimal" min="1" max="500" step="0.5" value="25">
+            <button id="salaryUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <input id="salaryRange" type="range" min="5" max="150" step="1" value="25" aria-label="Monthly salary slider">
+          <small id="shuiSub" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="bonus" class="label" data-text="bonusLabel">13th month / Tet bonus (M VND)</label>
+          <div class="stepper">
+            <button id="bonusDown" type="button" aria-label="-5">−5</button>
+            <input id="bonus" type="number" inputmode="decimal" min="0" max="1500" step="0.5" value="25">
+            <button id="bonusUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <div class="mult-row" role="group" aria-label="Bonus salary multiplier">
+            <button type="button" class="mult-btn" data-mult="1">1×</button>
+            <button type="button" class="mult-btn" data-mult="1.5">1.5×</button>
+            <button type="button" class="mult-btn" data-mult="2">2×</button>
+            <button type="button" class="mult-btn" data-mult="3">3×</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="depLabel">Registered dependents</span>
+        <div class="dep-row" role="group" aria-label="Dependents">
+          <button type="button" class="seg-btn" data-dep="0">0</button>
+          <button type="button" class="seg-btn" data-dep="1">1</button>
+          <button type="button" class="seg-btn" data-dep="2">2</button>
+          <button type="button" class="seg-btn" data-dep="3">3</button>
+          <button type="button" class="seg-btn" data-dep="4">4</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Bonus Payout Comparison (Net vs PIT)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-net"></i><span data-text="chartLegendNet">Net bonus</span></span>
+          <span class="leg-item"><i class="swatch swatch-tax"></i><span data-text="chartLegendTax">Bonus PIT</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="taxSvg" viewBox="0 0 640 198" role="img" aria-label="Tet bonus net vs PIT comparison chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdLumpNet">Lump-sum net</span>
+          <strong id="bdLumpNet" class="num accent-text" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdLumpPit">Lump-sum PIT</span>
+          <strong id="bdLumpPit" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdSplitSave">Saved by split</span>
+          <strong id="bdSplitSave" class="num" dir="ltr">0 ₫</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdRefund">Settlement refund</span>
+          <strong id="bdRefund" class="num" dir="ltr">0 ₫</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="taxRuleHeading">PIT Calculation Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-rule="pit2026" data-text="taxRule2026">2026 PIT (15.5M / 6.2M · 5 brackets)</button>
+        <button type="button" class="rule-btn" data-tax-rule="pit2025" data-text="taxRule2025">2025 PIT (11.0M / 4.4M · 7 brackets)</button>
+      </div>
+      <p data-text="taxRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-tet-bonus&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Vietnam-specific app: UI supports native Vietnamese (vi) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "VN 13th Month & Tet Bonus",
+    "regionBadge": "VN Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Tet bonus take-home (lump sum)",
+    "statusZero": "Tax-free bonus",
+    "statusLow": "Same bracket",
+    "statusSpike": "Bracket jump ({r1}% → {r2}%)",
+    "effRateLine": "Bonus PIT: {pit} ({pct}% effective · {rate}% top bracket)",
+    "heroFootLabel": "Over-withheld vs annual settlement",
+    "splitPlanLabel": "Compare split payout",
+    "split2": "2 mos",
+    "split3": "3 mos",
+    "split4": "4 mos",
+    "salaryLabel": "Monthly gross salary (M VND)",
+    "shuiSub": "SHUI {shui} · Reg. PIT {pit}",
+    "bonusLabel": "13th month / Tet bonus (M VND)",
+    "depLabel": "Registered dependents",
+    "chartTitle": "Bonus Payout Comparison (Net vs PIT)",
+    "chartLegendNet": "Net bonus",
+    "chartLegendTax": "Bonus PIT",
+    "rowLump": "Lump sum (1 mo)",
+    "rowSplit": "Split ({k} mos)",
+    "rowAnnual": "Annual settlement",
+    "bdLumpNet": "Lump-sum net",
+    "bdLumpPit": "Lump-sum PIT",
+    "bdSplitSave": "Saved by split",
+    "bdRefund": "Settlement refund",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Vietnam 2025–2026 PIT rules). Not official tax or legal advice.",
+    "taxRuleHeading": "PIT Calculation Basis",
+    "taxRule2026": "2026 PIT (15.5M / 6.2M · 5 brackets)",
+    "taxRule2025": "2025 PIT (11.0M / 4.4M · 7 brackets)",
+    "taxRuleNote": "13th-month salary and Tet bonuses are exempt from compulsory SHUI (10.5% on regular salary up to statutory caps), but are taxed as regular income in the month paid. 2026 rules apply Law 109/2025/QH15 (5 brackets: 5–35%), Res. 110/2025/UBTVQH15 (15.5M personal / 6.2M dependent), Decree 161/2026 (50.6M BHXH/BHYT cap), and Decree 293/2025 (106.2M Region I BHTN cap). Cash-basis timing means payouts across Dec and Jan also cross tax years.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for Vietnam (VN) PIT payroll estimation. Assumes steady monthly income over 12 months in Region I for annual settlement comparison. Confirm exact withholding and quyết toán thuế with your HR or tax office.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "VN 13th Month & Tet Bonus ({rule})\nMonthly salary: {salary} · Bonus: {bonus} · Dependents: {dep}\nLump-sum net: {lumpNet} (PIT {lumpPit}, {pct}%)\nSplit {k} mos net: {splitNet} (saves {saved})\nAnnual settlement net: {annualNet} (est. refund {refund})"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Thuế Thưởng Tết & Tháng 13",
+    "regionBadge": "Chỉ áp dụng VN",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn & Biểu thuế",
+    "close": "Đóng",
+    "heroLabel": "Thực nhận thưởng Tết (nhận gộp 1 lần)",
+    "statusZero": "Chưa phát sinh thuế",
+    "statusLow": "Giữ nguyên bậc thuế",
+    "statusSpike": "Bị đẩy bậc ({r1}% → {r2}%)",
+    "effRateLine": "Thuế TNCN phần thưởng: {pit} (thuế suất thực {pct}% · bậc biên {rate}%)",
+    "heroFootLabel": "Tạm khấu trừ dư so với quyết toán năm",
+    "splitPlanLabel": "So sánh chia kỳ trả",
+    "split2": "2 tháng",
+    "split3": "3 tháng",
+    "split4": "4 tháng",
+    "salaryLabel": "Lương gross hàng tháng (triệu ₫)",
+    "shuiSub": "BH 10.5%: {shui} · Thuế tháng thường: {pit}",
+    "bonusLabel": "Thưởng Tết / Lương tháng 13 (triệu ₫)",
+    "depLabel": "Số người phụ thuộc",
+    "chartTitle": "So sánh Thực nhận & Thuế TNCN phần thưởng",
+    "chartLegendNet": "Thực nhận",
+    "chartLegendTax": "Thuế TNCN",
+    "rowLump": "Nhận gộp (1 lần)",
+    "rowSplit": "Chia {k} tháng",
+    "rowAnnual": "Quyết toán năm",
+    "bdLumpNet": "Thực nhận gộp",
+    "bdLumpPit": "Thuế khi nhận gộp",
+    "bdSplitSave": "Giảm tạm thu khi chia",
+    "bdRefund": "Hoàn khi quyết toán",
+    "copySummary": "Sao chép tóm tắt",
+    "reset": "Đặt lại",
+    "copied": "Đã sao chép kết quả tóm tắt.",
+    "copyFallback": "Không sao chép được. Hãy chọn chữ trên màn hình.",
+    "resetDone": "Đã đặt lại giá trị mặc định.",
+    "undo": "Hoàn tác",
+    "disclaimerShort": "Chỉ mang tính ước tính trên thiết bị (biểu thuế TNCN VN 2025–2026), không phải tư vấn thuế hoặc pháp lý chính thức.",
+    "taxRuleHeading": "Cơ sở tính thuế TNCN",
+    "taxRule2026": "Thuế 2026 (15.5tr / 6.2tr · 5 bậc)",
+    "taxRule2025": "Thuế 2025 (11tr / 4.4tr · 7 bậc)",
+    "taxRuleNote": "Lương tháng 13 và thưởng Tết không tính đóng BHXH/BHYT/BHTN (10.5% chỉ tính trên lương hợp đồng theo trần quy định), nhưng bị cộng vào thu nhập chịu thuế TNCN tại tháng chi trả. Mức 2026 áp dụng Luật Thuế TNCN 109/2025/QH15 (5 bậc: 5–35%), NQ 110/2025/UBTVQH15 (bản thân 15.5tr / phụ thuộc 6.2tr), NĐ 161/2026 (trần BHXH/BHYT 50.6tr) và NĐ 293/2025 (trần BHTN Vùng I 106.2tr). Thuế tính theo thời điểm thực chi nên trả tách tháng 12 và tháng 1 còn tách hai kỳ quyết toán năm.",
+    "regionHeading": "Phạm vi áp dụng & Miễn trừ",
+    "regionNotice": "Công cụ chuyên biệt cho thuế TNCN tiền lương, tiền thưởng tại Việt Nam (VN). Giả định thu nhập các tháng ổn định và mức trần BHTN Vùng I khi ước tính quyết toán năm. Vui lòng đối chiếu số liệu chính thức với bộ phận nhân sự hoặc cơ quan thuế.",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "summaryTemplate": "Thuế Thưởng Tết & Tháng 13 VN ({rule})\nLương tháng: {salary} · Thưởng: {bonus} · Phụ thuộc: {dep}\nNhận gộp: {lumpNet} (thuế {lumpPit}, {pct}%)\nChia {k} tháng: {splitNet} (giảm tạm thu {saved})\nQuyết toán năm: {annualNet} (dự kiến hoàn {refund})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Vietnam 13th-Month Salary & Tet Bonus PIT Engine (2026 & 2025 statutory models).
+// All monetary values are in VND internally.
+// Key rule: Compulsory SHUI (BHXH 8% + BHYT 1.5% + BHTN 1% = 10.5%) applies to regular
+// contractual salary (with statutory caps) and does NOT apply to 13th-month / Tet bonuses.
+
+const TAX_RULES = {
+  pit2026: {
+    id: 'pit2026',
+    personalDed: 15_500_000, // Res. 110/2025/UBTVQH15 (from 2026 tax year)
+    dependentDed: 6_200_000,
+    bhxhBhytCap: 50_600_000, // 20 x 2,530,000 VND (Decree 161/2026/ND-CP)
+    bhtnCap: 106_200_000,    // 20 x 5,310,000 VND Region I (Decree 293/2025/ND-CP)
+    brackets: [
+      [10_000_000, 0.05],
+      [30_000_000, 0.10],
+      [60_000_000, 0.20],
+      [100_000_000, 0.30],
+      [Infinity, 0.35]
+    ]
+  },
+  pit2025: {
+    id: 'pit2025',
+    personalDed: 11_000_000, // Res. 954/2020/UBTVQH14
+    dependentDed: 4_400_000,
+    bhxhBhytCap: 46_800_000, // 20 x 2,340,000 VND
+    bhtnCap: 99_200_000,     // 20 x 4,960,000 VND Region I
+    brackets: [
+      [5_000_000, 0.05],
+      [10_000_000, 0.10],
+      [18_000_000, 0.15],
+      [32_000_000, 0.20],
+      [52_000_000, 0.25],
+      [80_000_000, 0.30],
+      [Infinity, 0.35]
+    ]
+  }
+};
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const monthlySalary = Math.round(clampNumber(input.monthlySalary, 1_000_000, 500_000_000, 25_000_000));
+  const tetBonus = Math.round(clampNumber(input.tetBonus, 0, 1_500_000_000, 25_000_000));
+  const dependents = Math.round(clampNumber(input.dependents, 0, 10, 0));
+  const rawSplit = Math.round(clampNumber(input.splitMonths, 2, 4, 2));
+  const splitMonths = [2, 3, 4].includes(rawSplit) ? rawSplit : 2;
+  const taxRule = input.taxRule === 'pit2025' ? 'pit2025' : 'pit2026';
+  return { monthlySalary, tetBonus, dependents, splitMonths, taxRule };
+}
+
+function getRule(taxRule) {
+  return TAX_RULES[taxRule === 'pit2025' ? 'pit2025' : 'pit2026'];
+}
+
+function computeMonthlyShui(monthlySalary, taxRule) {
+  const s = Math.max(0, Number(monthlySalary) || 0);
+  const rule = getRule(taxRule);
+  const bhxhBhytBase = Math.min(s, rule.bhxhBhytCap);
+  const bhtnBase = Math.min(s, rule.bhtnCap);
+  const bhxh = Math.round(bhxhBhytBase * 0.08);
+  const bhyt = Math.round(bhxhBhytBase * 0.015);
+  const bhtn = Math.round(bhtnBase * 0.01);
+  return {
+    bhxh,
+    bhyt,
+    bhtn,
+    total: bhxh + bhyt + bhtn
+  };
+}
+
+function progressivePit(taxableMonthly, taxRule) {
+  const t = Math.max(0, Number(taxableMonthly) || 0);
+  if (t <= 0) return { tax: 0, topRate: 0 };
+  const { brackets } = getRule(taxRule);
+  let prev = 0;
+  let tax = 0;
+  let topRate = 0;
+  for (const [limit, rate] of brackets) {
+    if (t <= prev) break;
+    const slice = Math.min(t, limit) - prev;
+    tax += slice * rate;
+    topRate = rate;
+    prev = limit;
+  }
+  return { tax, topRate };
+}
+
+function analyzeBonusTax(input = {}) {
+  const cfg = normalizeConfig(input);
+  const rule = getRule(cfg.taxRule);
+  const shui = computeMonthlyShui(cfg.monthlySalary, cfg.taxRule);
+  const familyDed = rule.personalDed + cfg.dependents * rule.dependentDed;
+
+  // Regular month baseline (without bonus)
+  const regularTaxable = Math.max(0, cfg.monthlySalary - shui.total - familyDed);
+  const regularPitRes = progressivePit(regularTaxable, cfg.taxRule);
+  const regularPit = Math.round(regularPitRes.tax);
+  const regularNet = Math.max(0, cfg.monthlySalary - shui.total - regularPit);
+
+  // 1. Lump sum: 100% bonus paid in 1 regular payroll month (no extra SHUI on bonus)
+  const lumpTaxable = Math.max(0, cfg.monthlySalary + cfg.tetBonus - shui.total - familyDed);
+  const lumpPitRes = progressivePit(lumpTaxable, cfg.taxRule);
+  const lumpMonthPit = Math.round(lumpPitRes.tax);
+  const lumpBonusPit = Math.max(0, lumpMonthPit - regularPit);
+  const lumpBonusNet = Math.max(0, cfg.tetBonus - lumpBonusPit);
+  const lumpMonthTotalNet = Math.max(0, cfg.monthlySalary + cfg.tetBonus - shui.total - lumpMonthPit);
+
+  // 2. Split evenly across K months (e.g., Dec + Jan or 2-4 pay cycles)
+  const k = cfg.splitMonths;
+  const perMonthBonus = cfg.tetBonus / k;
+  const splitTaxable = Math.max(0, cfg.monthlySalary + perMonthBonus - shui.total - familyDed);
+  const splitMonthPitRes = progressivePit(splitTaxable, cfg.taxRule);
+  const splitBonusPit = Math.max(0, Math.round(k * (splitMonthPitRes.tax - regularPitRes.tax)));
+  const splitBonusNet = Math.max(0, cfg.tetBonus - splitBonusPit);
+  const splitSaved = Math.max(0, lumpBonusPit - splitBonusPit);
+
+  // 3. Annual tax finalization (Quyet toan thue): 12 steady months + bonus
+  const annualNetIncomeAfterShuiAndDed = 12 * (cfg.monthlySalary - shui.total - familyDed) + cfg.tetBonus;
+  const annualAvgTaxable = Math.max(0, annualNetIncomeAfterShuiAndDed / 12);
+  const annualPitRes = progressivePit(annualAvgTaxable, cfg.taxRule);
+  const totalAnnualPit = Math.round(12 * annualPitRes.tax);
+  const regularAnnualPit = Math.round(12 * regularPitRes.tax);
+  const annualBonusPit = Math.max(0, totalAnnualPit - regularAnnualPit);
+  const annualBonusNet = Math.max(0, cfg.tetBonus - annualBonusPit);
+  const overWithheldRefund = Math.max(0, lumpBonusPit - annualBonusPit);
+
+  const effectiveLumpRate = cfg.tetBonus > 0 ? lumpBonusPit / cfg.tetBonus : 0;
+  const effectiveAnnualRate = cfg.tetBonus > 0 ? annualBonusPit / cfg.tetBonus : 0;
+
+  let status = 'low';
+  if (cfg.tetBonus === 0 || lumpBonusPit === 0) status = 'zero';
+  else if (lumpPitRes.topRate > regularPitRes.topRate || overWithheldRefund >= 500_000) status = 'spike';
+
+  return {
+    config: cfg,
+    rule,
+    shui,
+    familyDed,
+    regular: {
+      taxable: regularTaxable,
+      pit: regularPit,
+      net: regularNet,
+      topRate: regularPitRes.topRate
+    },
+    lump: {
+      taxable: lumpTaxable,
+      monthPit: lumpMonthPit,
+      bonusPit: lumpBonusPit,
+      bonusNet: lumpBonusNet,
+      monthTotalNet: lumpMonthTotalNet,
+      topRate: lumpPitRes.topRate,
+      effectiveRate: effectiveLumpRate
+    },
+    split: {
+      months: k,
+      perMonthBonus,
+      bonusPit: splitBonusPit,
+      bonusNet: splitBonusNet,
+      savedVsLump: splitSaved,
+      topRate: splitMonthPitRes.topRate
+    },
+    annual: {
+      bonusPit: annualBonusPit,
+      bonusNet: annualBonusNet,
+      overWithheldRefund,
+      topRate: annualPitRes.topRate,
+      effectiveRate: effectiveAnnualRate
+    },
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    TAX_RULES,
+    normalizeConfig,
+    computeMonthlyShui,
+    progressivePit,
+    analyzeBonusTax
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'vn-tet-bonus.language';
+const stateKey = 'vn-tet-bonus.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  monthlySalary: 25_000_000,
+  tetBonus: 25_000_000,
+  dependents: 0,
+  splitMonths: 2,
+  taxRule: 'pit2026'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatVnd(amount) {
+  const n = Math.round(amount);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (abs >= 1_000_000) {
+    const m = abs / 1_000_000;
+    const str = Number.isInteger(m) ? String(m) : m.toFixed(2).replace(/\.?0+$/, '');
+    return sign + str + (currentLang() === 'vi' ? 'tr ₫' : 'M ₫');
+  }
+  return sign + abs.toLocaleString('en-US') + ' ₫';
+}
+
+function formatVndExact(amount) {
+  const n = Math.round(amount);
+  const sign = n < 0 ? '−' : '';
+  return sign + Math.abs(n).toLocaleString('en-US') + ' ₫';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'vn-tet-bonus', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(res) {
+  const svg = el('taxSvg');
+  if (!svg) return;
+  const t = messages[currentLang()];
+  const W = 640;
+  const H = 198;
+  const pad = { top: 20, right: 18, bottom: 18, left: 164 };
+  const barAreaW = W - pad.left - pad.right;
+  const bonus = Math.max(1, res.config.tetBonus);
+
+  const rows = [
+    { label: t.rowLump, net: res.lump.bonusNet, pit: res.lump.bonusPit },
+    { label: t.rowSplit.replace('{k}', String(res.split.months)), net: res.split.bonusNet, pit: res.split.bonusPit },
+    { label: t.rowAnnual, net: res.annual.bonusNet, pit: res.annual.bonusPit }
+  ];
+
+  const nodes = [];
+  const rowH = 34;
+  const gap = 18;
+
+  rows.forEach((row, idx) => {
+    const y = pad.top + idx * (rowH + gap);
+    nodes.push(svgEl('text', {
+      x: pad.left - 10,
+      y: y + rowH / 2 + 4,
+      'text-anchor': 'end',
+      fill: '#252f28',
+      'font-size': 12.5,
+      'font-weight': 600
+    }, row.label));
+
+    const netW = res.config.tetBonus > 0 ? Math.max(0, (row.net / bonus) * barAreaW) : 0;
+    const pitW = res.config.tetBonus > 0 ? Math.max(0, (row.pit / bonus) * barAreaW) : 0;
+
+    // Background track
+    nodes.push(svgEl('rect', {
+      x: pad.left, y, width: barAreaW, height: rowH, rx: 7,
+      fill: '#ebe8dd'
+    }));
+
+    if (res.config.tetBonus > 0) {
+      if (netW > 0.5) {
+        nodes.push(svgEl('rect', {
+          x: pad.left, y, width: netW, height: rowH, rx: 7,
+          fill: '#2f5746'
+        }));
+      }
+      if (pitW > 0.5) {
+        nodes.push(svgEl('rect', {
+          x: pad.left + netW, y, width: pitW, height: rowH, rx: 4,
+          fill: '#c56a52'
+        }));
+      }
+    }
+
+    // Value label inside or right of bar
+    const netLabel = formatVnd(row.net);
+    const pitLabel = row.pit > 0 ? ` (−${formatVnd(row.pit)})` : '';
+    const fullText = netLabel + pitLabel;
+    const inside = netW > 130;
+    nodes.push(svgEl('text', {
+      x: inside ? pad.left + 10 : pad.left + Math.min(barAreaW - 6, netW + 8),
+      y: y + rowH / 2 + 4,
+      'text-anchor': 'start',
+      fill: inside ? '#fffef9' : '#252f28',
+      'font-size': 11.5,
+      'font-weight': 700
+    }, fullText));
+  });
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const t = messages[currentLang()];
+  const res = analyzeBonusTax(state);
+  state = res.config;
+
+  // Hero card
+  const pill = el('statusPill');
+  pill.dataset.status = res.status;
+  if (res.status === 'zero') {
+    pill.textContent = t.statusZero;
+  } else if (res.status === 'low') {
+    pill.textContent = t.statusLow;
+  } else {
+    pill.textContent = t.statusSpike
+      .replace('{r1}', String(Math.round(res.regular.topRate * 100)))
+      .replace('{r2}', String(Math.round(res.lump.topRate * 100)));
+  }
+
+  el('netBonusValue').textContent = formatVnd(res.lump.bonusNet);
+  el('effRateLine').textContent = t.effRateLine
+    .replace('{pit}', formatVnd(res.lump.bonusPit))
+    .replace('{pct}', (res.lump.effectiveRate * 100).toFixed(1))
+    .replace('{rate}', String(Math.round(res.lump.topRate * 100)));
+
+  el('refundDiffValue').textContent = res.annual.overWithheldRefund > 0
+    ? '+' + formatVnd(res.annual.overWithheldRefund)
+    : formatVnd(0);
+
+  // Sync pressed buttons
+  for (const btn of document.querySelectorAll('[data-split]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.split) === state.splitMonths));
+  }
+  for (const btn of document.querySelectorAll('[data-dep]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.dep) === state.dependents));
+  }
+  for (const btn of document.querySelectorAll('[data-tax-rule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.taxRule === state.taxRule));
+  }
+  for (const btn of document.querySelectorAll('[data-mult]')) {
+    const targetBonus = Math.round(state.monthlySalary * Number(btn.dataset.mult));
+    btn.setAttribute('aria-pressed', String(Math.abs(state.tetBonus - targetBonus) <= 10_000));
+  }
+
+  // Sync numeric inputs (without clobbering active typing)
+  const salM = +(state.monthlySalary / 1_000_000).toFixed(2);
+  const bonM = +(state.tetBonus / 1_000_000).toFixed(2);
+  const salIn = el('salary');
+  if (document.activeElement !== salIn) salIn.value = String(salM);
+  el('salaryRange').value = String(Math.min(150, Math.max(5, Math.round(salM))));
+  const bonIn = el('bonus');
+  if (document.activeElement !== bonIn) bonIn.value = String(bonM);
+
+  el('shuiSub').textContent = t.shuiSub
+    .replace('{shui}', formatVnd(res.shui.total))
+    .replace('{pit}', formatVnd(res.regular.pit));
+
+  // Breakdown cells
+  el('bdLumpNet').textContent = formatVnd(res.lump.bonusNet);
+  el('bdLumpPit').textContent = '−' + formatVnd(res.lump.bonusPit);
+  el('bdSplitSave').textContent = res.split.savedVsLump > 0 ? '+' + formatVnd(res.split.savedVsLump) : formatVnd(0);
+  el('bdRefund').textContent = res.annual.overWithheldRefund > 0 ? '+' + formatVnd(res.annual.overWithheldRefund) : formatVnd(0);
+
+  renderChart(res);
+}
+
+// Event wiring
+function updateSalaryM(millions) {
+  state = normalizeConfig({ ...state, monthlySalary: Math.round(millions * 1_000_000) });
+  saveState();
+  render();
+}
+
+function updateBonusM(millions) {
+  state = normalizeConfig({ ...state, tetBonus: Math.round(millions * 1_000_000) });
+  saveState();
+  render();
+}
+
+el('salaryDown').onclick = () => updateSalaryM(Math.max(1, state.monthlySalary / 1_000_000 - 5));
+el('salaryUp').onclick = () => updateSalaryM(Math.min(500, state.monthlySalary / 1_000_000 + 5));
+el('salary').oninput = () => {
+  const v = Number(el('salary').value);
+  if (Number.isFinite(v) && v >= 1) updateSalaryM(v);
+};
+el('salary').onblur = () => { el('salary').value = String(+(state.monthlySalary / 1_000_000).toFixed(2)); };
+el('salaryRange').oninput = () => updateSalaryM(Number(el('salaryRange').value));
+
+el('bonusDown').onclick = () => updateBonusM(Math.max(0, state.tetBonus / 1_000_000 - 5));
+el('bonusUp').onclick = () => updateBonusM(Math.min(1500, state.tetBonus / 1_000_000 + 5));
+el('bonus').oninput = () => {
+  const v = Number(el('bonus').value);
+  if (Number.isFinite(v) && v >= 0) updateBonusM(v);
+};
+el('bonus').onblur = () => { el('bonus').value = String(+(state.tetBonus / 1_000_000).toFixed(2)); };
+
+for (const btn of document.querySelectorAll('[data-mult]')) {
+  btn.onclick = () => {
+    const mult = Number(btn.dataset.mult);
+    state = normalizeConfig({ ...state, tetBonus: Math.round(state.monthlySalary * mult) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-dep]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, dependents: Number(btn.dataset.dep) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-split]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, splitMonths: Number(btn.dataset.split) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-tax-rule]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, taxRule: btn.dataset.taxRule });
+    saveState();
+    render();
+  };
+}
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = analyzeBonusTax(state);
+  const text = t.summaryTemplate
+    .replace('{rule}', state.taxRule === 'pit2025' ? '2025' : '2026')
+    .replace('{salary}', formatVndExact(state.monthlySalary))
+    .replace('{bonus}', formatVndExact(state.tetBonus))
+    .replace('{dep}', String(state.dependents))
+    .replace('{lumpNet}', formatVndExact(res.lump.bonusNet))
+    .replace('{lumpPit}', formatVndExact(res.lump.bonusPit))
+    .replace('{pct}', (res.lump.effectiveRate * 100).toFixed(1))
+    .replace('{k}', String(res.split.months))
+    .replace('{splitNet}', formatVndExact(res.split.bonusNet))
+    .replace('{saved}', formatVndExact(res.split.savedVsLump))
+    .replace('{annualNet}', formatVndExact(res.annual.bonusNet))
+    .replace('{refund}', formatVndExact(res.annual.overWithheldRefund));
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+      return;
+    }
+    showToast(t.copyFallback);
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
