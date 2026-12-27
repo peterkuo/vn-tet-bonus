@@ -45,3 +45,5 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-tet-bonus
 ## 已知限制與下一步
 - BHTN 保險上限以越南 Region I（河內、胡志明市核心區）為預設目安；實際跨年發放（12 月與 1 月）屬不同稅務年度現金制（Cash-basis），年度最終退補稅仍以公司或個人 Quyết toán thuế 申報為準。
 - 待 GH 發布員完成遠端建倉與 Pages 啟用；日後轉正（移除 `Beta`）前須補齊 5 角色黑盒假人驗貨（Persona QA）與全 18 語系 UI 擴充。
+
+- 2026-12-27 (v001): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
