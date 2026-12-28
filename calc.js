@@ -1,5 +1,28 @@
 'use strict';
 
+// Annual review is a maintenance checkpoint, not a statutory sunset.
+const LAW_META = Object.freeze({
+  region: 'VN',
+  taxYear: 2026,
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2026-12-31',
+  authority: "Quốc hội · 109/2025/QH15 & 110/2025/UBTVQH15",
+  officialUrl: 'https://xaydungchinhsach.chinhphu.vn/nghi-quyet-110-2025-ubtvqh15-dieu-chinh-muc-giam-tru-gia-canh-cua-thue-thu-nhap-ca-nhan-119251110101313787.htm'
+});
+
+// Anchor the native step grid at the entered value, including off-grid amounts.
+function sliderBounds(value) {
+  const step = 1;
+  const min = Number((value % step).toFixed(8));
+  const max = Math.min(500, Math.max(150, Math.ceil(value / 150) * 150));
+  return { min, max };
+}
+
+function needsLawReview(now = new Date()) {
+  // Both jurisdictions use UTC+7, including at the year boundary.
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+}
+
 // Vietnam 13th-Month Salary & Tet Bonus PIT Engine (2026 & 2025 statutory models).
 // All monetary values are in VND internally.
 // Key rule: Compulsory SHUI (BHXH 8% + BHYT 1.5% + BHTN 1% = 10.5%) applies to regular
@@ -178,6 +201,7 @@ function analyzeBonusTax(input = {}) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META, needsLawReview, sliderBounds,
     TAX_RULES,
     normalizeConfig,
     computeMonthlyShui,

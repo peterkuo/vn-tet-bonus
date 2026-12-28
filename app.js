@@ -84,7 +84,7 @@ function formatVnd(amount) {
   const sign = n < 0 ? '−' : '';
   if (abs >= 1_000_000) {
     const m = abs / 1_000_000;
-    const str = Number.isInteger(m) ? String(m) : m.toFixed(2).replace(/\.?0+$/, '');
+    const str = Number.isInteger(m) ? String(m) : m.toFixed(6).replace(/\.?0+$/, '');
     return sign + str + (currentLang() === 'vi' ? 'tr ₫' : 'M ₫');
   }
   return sign + abs.toLocaleString('en-US') + ' ₫';
@@ -96,7 +96,22 @@ function formatVndExact(amount) {
   return sign + Math.abs(n).toLocaleString('en-US') + ' ₫';
 }
 
+function updateLawNotice() {
+  const banner = el('lawWarning');
+  banner.hidden = !needsLawReview();
+  banner.textContent = currentLang() === 'en'
+    ? 'Review due. Check the latest official guidance before using these estimates.'
+    : 'Đã đến hạn rà soát. Hãy kiểm tra thông báo chính thức mới nhất trước khi dùng kết quả.';
+  for (const node of document.querySelectorAll('.law-source')) {
+    node.textContent = LAW_META.taxYear + ' · ' + LAW_META.authority;
+    node.title = LAW_META.officialUrl;
+  }
+}
+document.addEventListener('visibilitychange', updateLawNotice);
+window.addEventListener('pageshow', updateLawNotice);
+
 function translate() {
+  updateLawNotice();
   const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
@@ -260,6 +275,20 @@ function renderChart(res) {
   svg.replaceChildren(...nodes);
 }
 
+function validateAmounts() {
+  const bad = document.querySelector('input[type=number]:invalid');
+  const error = el('entryError');
+  error.hidden = !bad;
+  document.querySelector('.hero-card').hidden = !!bad;
+  document.querySelector('.chart-card').hidden = !!bad;
+  el('copySummary').disabled = !!bad;
+
+  if (bad) {
+    const label = document.querySelector('label[for="' + bad.id + '"]');
+    error.textContent = (label?.textContent || bad.id) + ' · ' + bad.min + '–' + bad.max;
+  }
+}
+
 function render() {
   const t = messages[currentLang()];
   const res = analyzeBonusTax(state);
@@ -300,15 +329,19 @@ function render() {
   }
   for (const btn of document.querySelectorAll('[data-mult]')) {
     const targetBonus = Math.round(state.monthlySalary * Number(btn.dataset.mult));
-    btn.setAttribute('aria-pressed', String(Math.abs(state.tetBonus - targetBonus) <= 10_000));
+    btn.setAttribute('aria-pressed', String(state.tetBonus === targetBonus));
   }
 
   // Sync numeric inputs (without clobbering active typing)
-  const salM = +(state.monthlySalary / 1_000_000).toFixed(2);
-  const bonM = +(state.tetBonus / 1_000_000).toFixed(2);
+  const salM = +(state.monthlySalary / 1_000_000).toFixed(6);
+  const bonM = +(state.tetBonus / 1_000_000).toFixed(6);
   const salIn = el('salary');
   if (document.activeElement !== salIn) salIn.value = String(salM);
-  el('salaryRange').value = String(Math.min(150, Math.max(5, Math.round(salM))));
+  const slider = el('salaryRange');
+  const bounds = sliderBounds(salM);
+  slider.min = String(bounds.min + 1);
+  slider.max = String(Math.max(Number(slider.max), bounds.max));
+  slider.value = String(salM);
   const bonIn = el('bonus');
   if (document.activeElement !== bonIn) bonIn.value = String(bonM);
 
@@ -323,6 +356,7 @@ function render() {
   el('bdRefund').textContent = res.annual.overWithheldRefund > 0 ? '+' + formatVnd(res.annual.overWithheldRefund) : formatVnd(0);
 
   renderChart(res);
+  validateAmounts();
 }
 
 // Event wiring
@@ -341,19 +375,19 @@ function updateBonusM(millions) {
 el('salaryDown').onclick = () => updateSalaryM(Math.max(1, state.monthlySalary / 1_000_000 - 5));
 el('salaryUp').onclick = () => updateSalaryM(Math.min(500, state.monthlySalary / 1_000_000 + 5));
 el('salary').oninput = () => {
+  if (!el('salary').validity.valid) return validateAmounts();
   const v = Number(el('salary').value);
   if (Number.isFinite(v) && v >= 1) updateSalaryM(v);
 };
-el('salary').onblur = () => { el('salary').value = String(+(state.monthlySalary / 1_000_000).toFixed(2)); };
 el('salaryRange').oninput = () => updateSalaryM(Number(el('salaryRange').value));
 
 el('bonusDown').onclick = () => updateBonusM(Math.max(0, state.tetBonus / 1_000_000 - 5));
 el('bonusUp').onclick = () => updateBonusM(Math.min(1500, state.tetBonus / 1_000_000 + 5));
 el('bonus').oninput = () => {
+  if (!el('bonus').validity.valid) return validateAmounts();
   const v = Number(el('bonus').value);
   if (Number.isFinite(v) && v >= 0) updateBonusM(v);
 };
-el('bonus').onblur = () => { el('bonus').value = String(+(state.tetBonus / 1_000_000).toFixed(2)); };
 
 for (const btn of document.querySelectorAll('[data-mult]')) {
   btn.onclick = () => {

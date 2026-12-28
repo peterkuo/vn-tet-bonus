@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="VN" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -36,12 +36,12 @@
 
 [hidden] { display: none !important; }
 /* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root { --top-gap: 16px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px) }
+  :root { --top-gap: clamp(12px, 2svh, 24px) }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 10px }
 }
 
 body {
@@ -50,6 +50,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
@@ -57,6 +58,7 @@ main {
   width: min(100%, 48rem);
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
 }
@@ -147,6 +149,7 @@ button:active { filter: brightness(0.92) }
   border-radius: var(--radius);
   padding: 14px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
@@ -249,6 +252,7 @@ button:active { filter: brightness(0.92) }
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -398,6 +402,7 @@ input[type="range"] {
   border-radius: 10px;
   padding: 8px 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 
@@ -493,6 +498,7 @@ p { margin-top: .25rem }
 
 .rule-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-block: 8px;
 }
@@ -585,6 +591,43 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+#lawWarning {
+  margin: 0;
+  padding: 8px 12px;
+  color: #644607;
+  background: #fff2bf;
+  border-radius: 10px;
+  font-size: .9rem;
+}
+.law-source { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere }
+dialog #language { width: 100%; margin-block: 6px }
+input, output, .num { min-width: 0; font-variant-numeric: tabular-nums }
+output, .num { overflow-wrap: anywhere }
+.topbar { flex-wrap: nowrap }
+.brand { flex: 1 }
+@media (max-width: 600px) {
+  :root { --top-gap: 10px }
+  .title-row { gap: 4px; flex-wrap: nowrap }
+  .title-row strong { font-size: clamp(.87rem, 4vw, 1rem); line-height: 1.15 }
+  .region-badge { display: none }
+  .card { padding: 12px; gap: 9px }
+}
+@media (min-width: 980px) {
+  main {
+    width: min(100%, 73rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .topbar, #lawWarning, .mode-tabs { grid-column: 1 / -1 }
+  .hero-card { grid-column: 1 }
+  .controls-card { grid-column: 1 }
+  main > section.card:last-of-type { grid-column: 2; grid-row: 3 / span 2 }
+  #lawWarning[hidden] ~ section.card:last-of-type { grid-row: 2 / span 2 }
+}
+
+#entryError, #floorError { color: #96301b }
+input:invalid { outline: 2px solid #96301b }
 </style>
 </head>
 <body>
@@ -602,10 +645,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+    <p id="lawWarning" role="status" hidden></p>
 
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
@@ -631,15 +674,16 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     </section>
 
     <section class="card controls-card">
+      <small id="entryError" role="alert" hidden></small>
       <div class="num-grid">
         <div class="field">
           <label for="salary" class="label" data-text="salaryLabel">Monthly gross salary (M VND)</label>
           <div class="stepper">
             <button id="salaryDown" type="button" aria-label="-5">−5</button>
-            <input id="salary" type="number" inputmode="decimal" min="1" max="500" step="0.5" value="25">
+            <input size="1" id="salary" type="number" required inputmode="decimal" min="1" max="500" step="0.000001" value="25">
             <button id="salaryUp" type="button" aria-label="+5">+5</button>
           </div>
-          <input id="salaryRange" type="range" min="5" max="150" step="1" value="25" aria-label="Monthly salary slider">
+          <input size="1" id="salaryRange" type="range" min="0" max="150" step="1" value="25" aria-label="Monthly salary slider">
           <small id="shuiSub" class="muted num"></small>
         </div>
 
@@ -647,7 +691,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="bonus" class="label" data-text="bonusLabel">13th month / Tet bonus (M VND)</label>
           <div class="stepper">
             <button id="bonusDown" type="button" aria-label="-5">−5</button>
-            <input id="bonus" type="number" inputmode="decimal" min="0" max="1500" step="0.5" value="25">
+            <input size="1" id="bonus" type="number" required inputmode="decimal" min="0" max="1500" step="0.000001" value="25">
             <button id="bonusUp" type="button" aria-label="+5">+5</button>
           </div>
           <div class="mult-row" role="group" aria-label="Bonus salary multiplier">
@@ -711,6 +755,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      <small class="law-source"></small>
     </section>
   </main>
 
@@ -719,6 +764,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share</button>
 
@@ -734,6 +780,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     <section class="help-section">
       <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
       <p data-text="regionNotice"></p>
+      <small class="law-source"></small>
     </section>
 
     <p data-text="fixedVersion"></p>
@@ -801,7 +848,7 @@ const messages = {
     "split4": "4 mos",
     "salaryLabel": "Monthly gross salary (M VND)",
     "shuiSub": "SHUI {shui} · Reg. PIT {pit}",
-    "bonusLabel": "13th month / Tet bonus (M VND)",
+    "bonusLabel": "Tet bonus (M VND) · Multipliers fill once",
     "depLabel": "Registered dependents",
     "chartTitle": "Bonus Payout Comparison (Net vs PIT)",
     "chartLegendNet": "Net bonus",
@@ -823,7 +870,7 @@ const messages = {
     "taxRuleHeading": "PIT Calculation Basis",
     "taxRule2026": "2026 PIT (15.5M / 6.2M · 5 brackets)",
     "taxRule2025": "2025 PIT (11.0M / 4.4M · 7 brackets)",
-    "taxRuleNote": "13th-month salary and Tet bonuses are exempt from compulsory SHUI (10.5% on regular salary up to statutory caps), but are taxed as regular income in the month paid. 2026 rules apply Law 109/2025/QH15 (5 brackets: 5–35%), Res. 110/2025/UBTVQH15 (15.5M personal / 6.2M dependent), Decree 161/2026 (50.6M BHXH/BHYT cap), and Decree 293/2025 (106.2M Region I BHTN cap). Cash-basis timing means payouts across Dec and Jan also cross tax years.",
+    "taxRuleNote": "13th-month salary and Tet bonuses are exempt from compulsory SHUI (10.5% on regular salary up to statutory caps), but are taxed as regular income in the month paid. 2026 rules apply Law 109/2025/QH15 (5 brackets: 5–35%), Res. 110/2025/UBTVQH15 (15.5M personal / 6.2M dependent), Decree 161/2026 (50.6M BHXH/BHYT cap from July, used for the full-year projection), and Decree 293/2025 (106.2M Region I BHTN cap). Cash-basis timing means payouts across Dec and Jan also cross tax years.",
     "regionHeading": "Applicable Region & Disclaimer",
     "regionNotice": "Designed strictly for Vietnam (VN) PIT payroll estimation. Assumes steady monthly income over 12 months in Region I for annual settlement comparison. Confirm exact withholding and quyết toán thuế with your HR or tax office.",
     "share": "Share",
@@ -876,7 +923,7 @@ const messages = {
     "split4": "4 tháng",
     "salaryLabel": "Lương gross hàng tháng (triệu ₫)",
     "shuiSub": "BH 10.5%: {shui} · Thuế tháng thường: {pit}",
-    "bonusLabel": "Thưởng Tết / Lương tháng 13 (triệu ₫)",
+    "bonusLabel": "Thưởng Tết (triệu ₫) · Hệ số chỉ điền một lần",
     "depLabel": "Số người phụ thuộc",
     "chartTitle": "So sánh Thực nhận & Thuế TNCN phần thưởng",
     "chartLegendNet": "Thực nhận",
@@ -898,7 +945,7 @@ const messages = {
     "taxRuleHeading": "Cơ sở tính thuế TNCN",
     "taxRule2026": "Thuế 2026 (15.5tr / 6.2tr · 5 bậc)",
     "taxRule2025": "Thuế 2025 (11tr / 4.4tr · 7 bậc)",
-    "taxRuleNote": "Lương tháng 13 và thưởng Tết không tính đóng BHXH/BHYT/BHTN (10.5% chỉ tính trên lương hợp đồng theo trần quy định), nhưng bị cộng vào thu nhập chịu thuế TNCN tại tháng chi trả. Mức 2026 áp dụng Luật Thuế TNCN 109/2025/QH15 (5 bậc: 5–35%), NQ 110/2025/UBTVQH15 (bản thân 15.5tr / phụ thuộc 6.2tr), NĐ 161/2026 (trần BHXH/BHYT 50.6tr) và NĐ 293/2025 (trần BHTN Vùng I 106.2tr). Thuế tính theo thời điểm thực chi nên trả tách tháng 12 và tháng 1 còn tách hai kỳ quyết toán năm.",
+    "taxRuleNote": "Lương tháng 13 và thưởng Tết không tính đóng BHXH/BHYT/BHTN (10.5% chỉ tính trên lương hợp đồng theo trần quy định), nhưng bị cộng vào thu nhập chịu thuế TNCN tại tháng chi trả. Mức 2026 áp dụng Luật Thuế TNCN 109/2025/QH15 (5 bậc: 5–35%), NQ 110/2025/UBTVQH15 (bản thân 15.5tr / phụ thuộc 6.2tr), NĐ 161/2026 (trần BHXH/BHYT 50.6tr từ tháng 7, dùng để ước tính cả năm) và NĐ 293/2025 (trần BHTN Vùng I 106.2tr). Thuế tính theo thời điểm thực chi nên trả tách tháng 12 và tháng 1 còn tách hai kỳ quyết toán năm.",
     "regionHeading": "Phạm vi áp dụng & Miễn trừ",
     "regionNotice": "Công cụ chuyên biệt cho thuế TNCN tiền lương, tiền thưởng tại Việt Nam (VN). Giả định thu nhập các tháng ổn định và mức trần BHTN Vùng I khi ước tính quyết toán năm. Vui lòng đối chiếu số liệu chính thức với bộ phận nhân sự hoặc cơ quan thuế.",
     "share": "Chia sẻ",
@@ -948,6 +995,29 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 </script>
 <script>
 'use strict';
+
+// Annual review is a maintenance checkpoint, not a statutory sunset.
+const LAW_META = Object.freeze({
+  region: 'VN',
+  taxYear: 2026,
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2026-12-31',
+  authority: "Quốc hội · 109/2025/QH15 & 110/2025/UBTVQH15",
+  officialUrl: 'https://xaydungchinhsach.chinhphu.vn/nghi-quyet-110-2025-ubtvqh15-dieu-chinh-muc-giam-tru-gia-canh-cua-thue-thu-nhap-ca-nhan-119251110101313787.htm'
+});
+
+// Anchor the native step grid at the entered value, including off-grid amounts.
+function sliderBounds(value) {
+  const step = 1;
+  const min = Number((value % step).toFixed(8));
+  const max = Math.min(500, Math.max(150, Math.ceil(value / 150) * 150));
+  return { min, max };
+}
+
+function needsLawReview(now = new Date()) {
+  // Both jurisdictions use UTC+7, including at the year boundary.
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+}
 
 // Vietnam 13th-Month Salary & Tet Bonus PIT Engine (2026 & 2025 statutory models).
 // All monetary values are in VND internally.
@@ -1127,6 +1197,7 @@ function analyzeBonusTax(input = {}) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META, needsLawReview, sliderBounds,
     TAX_RULES,
     normalizeConfig,
     computeMonthlyShui,
@@ -1222,7 +1293,7 @@ function formatVnd(amount) {
   const sign = n < 0 ? '−' : '';
   if (abs >= 1_000_000) {
     const m = abs / 1_000_000;
-    const str = Number.isInteger(m) ? String(m) : m.toFixed(2).replace(/\.?0+$/, '');
+    const str = Number.isInteger(m) ? String(m) : m.toFixed(6).replace(/\.?0+$/, '');
     return sign + str + (currentLang() === 'vi' ? 'tr ₫' : 'M ₫');
   }
   return sign + abs.toLocaleString('en-US') + ' ₫';
@@ -1234,7 +1305,22 @@ function formatVndExact(amount) {
   return sign + Math.abs(n).toLocaleString('en-US') + ' ₫';
 }
 
+function updateLawNotice() {
+  const banner = el('lawWarning');
+  banner.hidden = !needsLawReview();
+  banner.textContent = currentLang() === 'en'
+    ? 'Review due. Check the latest official guidance before using these estimates.'
+    : 'Đã đến hạn rà soát. Hãy kiểm tra thông báo chính thức mới nhất trước khi dùng kết quả.';
+  for (const node of document.querySelectorAll('.law-source')) {
+    node.textContent = LAW_META.taxYear + ' · ' + LAW_META.authority;
+    node.title = LAW_META.officialUrl;
+  }
+}
+document.addEventListener('visibilitychange', updateLawNotice);
+window.addEventListener('pageshow', updateLawNotice);
+
 function translate() {
+  updateLawNotice();
   const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
@@ -1398,6 +1484,20 @@ function renderChart(res) {
   svg.replaceChildren(...nodes);
 }
 
+function validateAmounts() {
+  const bad = document.querySelector('input[type=number]:invalid');
+  const error = el('entryError');
+  error.hidden = !bad;
+  document.querySelector('.hero-card').hidden = !!bad;
+  document.querySelector('.chart-card').hidden = !!bad;
+  el('copySummary').disabled = !!bad;
+
+  if (bad) {
+    const label = document.querySelector('label[for="' + bad.id + '"]');
+    error.textContent = (label?.textContent || bad.id) + ' · ' + bad.min + '–' + bad.max;
+  }
+}
+
 function render() {
   const t = messages[currentLang()];
   const res = analyzeBonusTax(state);
@@ -1438,15 +1538,19 @@ function render() {
   }
   for (const btn of document.querySelectorAll('[data-mult]')) {
     const targetBonus = Math.round(state.monthlySalary * Number(btn.dataset.mult));
-    btn.setAttribute('aria-pressed', String(Math.abs(state.tetBonus - targetBonus) <= 10_000));
+    btn.setAttribute('aria-pressed', String(state.tetBonus === targetBonus));
   }
 
   // Sync numeric inputs (without clobbering active typing)
-  const salM = +(state.monthlySalary / 1_000_000).toFixed(2);
-  const bonM = +(state.tetBonus / 1_000_000).toFixed(2);
+  const salM = +(state.monthlySalary / 1_000_000).toFixed(6);
+  const bonM = +(state.tetBonus / 1_000_000).toFixed(6);
   const salIn = el('salary');
   if (document.activeElement !== salIn) salIn.value = String(salM);
-  el('salaryRange').value = String(Math.min(150, Math.max(5, Math.round(salM))));
+  const slider = el('salaryRange');
+  const bounds = sliderBounds(salM);
+  slider.min = String(bounds.min + 1);
+  slider.max = String(Math.max(Number(slider.max), bounds.max));
+  slider.value = String(salM);
   const bonIn = el('bonus');
   if (document.activeElement !== bonIn) bonIn.value = String(bonM);
 
@@ -1461,6 +1565,7 @@ function render() {
   el('bdRefund').textContent = res.annual.overWithheldRefund > 0 ? '+' + formatVnd(res.annual.overWithheldRefund) : formatVnd(0);
 
   renderChart(res);
+  validateAmounts();
 }
 
 // Event wiring
@@ -1479,19 +1584,19 @@ function updateBonusM(millions) {
 el('salaryDown').onclick = () => updateSalaryM(Math.max(1, state.monthlySalary / 1_000_000 - 5));
 el('salaryUp').onclick = () => updateSalaryM(Math.min(500, state.monthlySalary / 1_000_000 + 5));
 el('salary').oninput = () => {
+  if (!el('salary').validity.valid) return validateAmounts();
   const v = Number(el('salary').value);
   if (Number.isFinite(v) && v >= 1) updateSalaryM(v);
 };
-el('salary').onblur = () => { el('salary').value = String(+(state.monthlySalary / 1_000_000).toFixed(2)); };
 el('salaryRange').oninput = () => updateSalaryM(Number(el('salaryRange').value));
 
 el('bonusDown').onclick = () => updateBonusM(Math.max(0, state.tetBonus / 1_000_000 - 5));
 el('bonusUp').onclick = () => updateBonusM(Math.min(1500, state.tetBonus / 1_000_000 + 5));
 el('bonus').oninput = () => {
+  if (!el('bonus').validity.valid) return validateAmounts();
   const v = Number(el('bonus').value);
   if (Number.isFinite(v) && v >= 0) updateBonusM(v);
 };
-el('bonus').onblur = () => { el('bonus').value = String(+(state.tetBonus / 1_000_000).toFixed(2)); };
 
 for (const btn of document.querySelectorAll('[data-mult]')) {
   btn.onclick = () => {
