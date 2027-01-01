@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "VN-TET-AMOUNT-001: Whole non-negative VND up to 1,500,000,000, comma grouping, full-width digits",
+      "regional": true
+    },
+    "monthlySalaryField": {
+      "kind": "field",
+      "basis": "VN-TET-FIELD-SALARY: Out-of-range or invalid salary retracts lumpBonusNet and recovers cleanly",
+      "regional": true
+    },
+    "tetBonusField": {
+      "kind": "field",
+      "basis": "VN-TET-FIELD-BONUS: Out-of-range or invalid bonus retracts lumpBonusNet and recovers cleanly",
+      "regional": true
+    },
+    "bhxhBhytCap2026": {
+      "kind": "boundary",
+      "basis": "VN-TET-CAP-BHXH-2026: Decree 161/2026 50,600,000 VND ceiling (8% below/at/above cap)",
+      "regional": true
+    },
+    "bhtnCap2026": {
+      "kind": "boundary",
+      "basis": "VN-TET-CAP-BHTN-2026: Decree 293/2025 106,200,000 VND Region I ceiling (1% below/at/above cap)",
+      "regional": true
+    },
+    "pitRuleYearBoundary": {
+      "kind": "boundary",
+      "basis": "VN-TET-YEAR-BOUNDARY: 2025-12-31 uses 11M personal deduction; 2026-01-01 uses 15.5M personal deduction",
+      "regional": true
+    },
+    "pitBracket2026Jump": {
+      "kind": "boundary",
+      "basis": "VN-TET-BRACKET-2026: salary 20M (regular taxable 2.4M) + bonus 7.6M hits 10,000,000 VND (5% -> 10%)",
+      "regional": true
+    }
+  }
+}

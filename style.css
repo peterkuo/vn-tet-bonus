@@ -197,6 +197,10 @@ button:active { filter: brightness(0.92) }
   border-top: 1px solid var(--line);
   font-size: 0.92rem;
 }
+#refundDiffValue {
+  flex: none;
+  white-space: nowrap;
+}
 
 .num { font-variant-numeric: tabular-nums }
 .muted { color: var(--muted); font-size: 0.83rem }
@@ -559,9 +563,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
 #toast.has-action { pointer-events: auto }
 #undoBtn[hidden] { display: none }
 #undoBtn {
-  min-width: auto;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);

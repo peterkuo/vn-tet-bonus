@@ -1,211 +1,224 @@
 'use strict';
 
-// Annual review is a maintenance checkpoint, not a statutory sunset.
-const LAW_META = Object.freeze({
-  region: 'VN',
-  taxYear: 2026,
-  effectiveFrom: '2026-01-01',
-  reviewDue: '2026-12-31',
-  authority: "Quốc hội · 109/2025/QH15 & 110/2025/UBTVQH15",
-  officialUrl: 'https://xaydungchinhsach.chinhphu.vn/nghi-quyet-110-2025-ubtvqh15-dieu-chinh-muc-giam-tru-gia-canh-cua-thue-thu-nhap-ca-nhan-119251110101313787.htm'
-});
-
-// Anchor the native step grid at the entered value, including off-grid amounts.
-function sliderBounds(value) {
-  const step = 1;
-  const min = Number((value % step).toFixed(8));
-  const max = Math.min(500, Math.max(150, Math.ceil(value / 150) * 150));
-  return { min, max };
-}
-
-function needsLawReview(now = new Date()) {
-  // Both jurisdictions use UTC+7, including at the year boundary.
-  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
-}
-
-// Vietnam 13th-Month Salary & Tet Bonus PIT Engine (2026 & 2025 statutory models).
-// All monetary values are in VND internally.
-// Key rule: Compulsory SHUI (BHXH 8% + BHYT 1.5% + BHTN 1% = 10.5%) applies to regular
-// contractual salary (with statutory caps) and does NOT apply to 13th-month / Tet bonuses.
-
-const TAX_RULES = {
-  pit2026: {
-    id: 'pit2026',
-    personalDed: 15_500_000, // Res. 110/2025/UBTVQH15 (from 2026 tax year)
-    dependentDed: 6_200_000,
-    bhxhBhytCap: 50_600_000, // 20 x 2,530,000 VND (Decree 161/2026/ND-CP)
-    bhtnCap: 106_200_000,    // 20 x 5,310,000 VND Region I (Decree 293/2025/ND-CP)
-    brackets: [
-      [10_000_000, 0.05],
-      [30_000_000, 0.10],
-      [60_000_000, 0.20],
-      [100_000_000, 0.30],
-      [Infinity, 0.35]
-    ]
-  },
-  pit2025: {
-    id: 'pit2025',
-    personalDed: 11_000_000, // Res. 954/2020/UBTVQH14
-    dependentDed: 4_400_000,
-    bhxhBhytCap: 46_800_000, // 20 x 2,340,000 VND
-    bhtnCap: 99_200_000,     // 20 x 4,960,000 VND Region I
-    brackets: [
-      [5_000_000, 0.05],
-      [10_000_000, 0.10],
-      [18_000_000, 0.15],
-      [32_000_000, 0.20],
-      [52_000_000, 0.25],
-      [80_000_000, 0.30],
-      [Infinity, 0.35]
-    ]
+// Single-engine Vietnam 13th-Month Salary & Tet Bonus PIT adapter backed by calculator-kit.
+// Source of truth: tools/calculator-kit/descriptor.json -> calc-descriptor.js + calc-kit.js.
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
   }
-};
-
-function clampNumber(val, min, max, fallback) {
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-function normalizeConfig(input = {}) {
-  const monthlySalary = Math.round(clampNumber(input.monthlySalary, 1_000_000, 500_000_000, 25_000_000));
-  const tetBonus = Math.round(clampNumber(input.tetBonus, 0, 1_500_000_000, 25_000_000));
-  const dependents = Math.round(clampNumber(input.dependents, 0, 10, 0));
-  const rawSplit = Math.round(clampNumber(input.splitMonths, 2, 4, 2));
-  const splitMonths = [2, 3, 4].includes(rawSplit) ? rawSplit : 2;
-  const taxRule = input.taxRule === 'pit2025' ? 'pit2025' : 'pit2026';
-  return { monthlySalary, tetBonus, dependents, splitMonths, taxRule };
-}
-
-function getRule(taxRule) {
-  return TAX_RULES[taxRule === 'pit2025' ? 'pit2025' : 'pit2026'];
-}
-
-function computeMonthlyShui(monthlySalary, taxRule) {
-  const s = Math.max(0, Number(monthlySalary) || 0);
-  const rule = getRule(taxRule);
-  const bhxhBhytBase = Math.min(s, rule.bhxhBhytCap);
-  const bhtnBase = Math.min(s, rule.bhtnCap);
-  const bhxh = Math.round(bhxhBhytBase * 0.08);
-  const bhyt = Math.round(bhxhBhytBase * 0.015);
-  const bhtn = Math.round(bhtnBase * 0.01);
-  return {
-    bhxh,
-    bhyt,
-    bhtn,
-    total: bhxh + bhyt + bhtn
-  };
-}
-
-function progressivePit(taxableMonthly, taxRule) {
-  const t = Math.max(0, Number(taxableMonthly) || 0);
-  if (t <= 0) return { tax: 0, topRate: 0 };
-  const { brackets } = getRule(taxRule);
-  let prev = 0;
-  let tax = 0;
-  let topRate = 0;
-  for (const [limit, rate] of brackets) {
-    if (t <= prev) break;
-    const slice = Math.min(t, limit) - prev;
-    tax += slice * rate;
-    topRate = rate;
-    prev = limit;
+  if (root && typeof root === 'object') {
+    Object.assign(root, api);
   }
-  return { tax, topRate };
-}
+})(typeof globalThis !== 'undefined' ? globalThis : this, (root) => {
+  const CK = (typeof module === 'object' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module === 'object' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
 
-function analyzeBonusTax(input = {}) {
-  const cfg = normalizeConfig(input);
-  const rule = getRule(cfg.taxRule);
-  const shui = computeMonthlyShui(cfg.monthlySalary, cfg.taxRule);
-  const familyDed = rule.personalDed + cfg.dependents * rule.dependentDed;
+  if (!CK || !DESC) {
+    throw new Error('vn-tet-bonus: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
+  }
 
-  // Regular month baseline (without bonus)
-  const regularTaxable = Math.max(0, cfg.monthlySalary - shui.total - familyDed);
-  const regularPitRes = progressivePit(regularTaxable, cfg.taxRule);
-  const regularPit = Math.round(regularPitRes.tax);
-  const regularNet = Math.max(0, cfg.monthlySalary - shui.total - regularPit);
+  const engine = CK.createCalculatorEngine(DESC);
 
-  // 1. Lump sum: 100% bonus paid in 1 regular payroll month (no extra SHUI on bonus)
-  const lumpTaxable = Math.max(0, cfg.monthlySalary + cfg.tetBonus - shui.total - familyDed);
-  const lumpPitRes = progressivePit(lumpTaxable, cfg.taxRule);
-  const lumpMonthPit = Math.round(lumpPitRes.tax);
-  const lumpBonusPit = Math.max(0, lumpMonthPit - regularPit);
-  const lumpBonusNet = Math.max(0, cfg.tetBonus - lumpBonusPit);
-  const lumpMonthTotalNet = Math.max(0, cfg.monthlySalary + cfg.tetBonus - shui.total - lumpMonthPit);
+  // Annual review is a maintenance checkpoint, not a statutory sunset.
+  const LAW_META = Object.freeze({
+    region: DESC.LAW_META.region,
+    taxYear: DESC.LAW_META.taxYear,
+    effectiveFrom: DESC.LAW_META.effectiveFrom,
+    effectiveTo: DESC.LAW_META.effectiveTo,
+    reviewDue: DESC.LAW_META.reviewDue,
+    authority: DESC.LAW_META.authority,
+    officialUrl: DESC.LAW_META.officialUrl,
+    timeZone: DESC.LAW_META.timeZone
+  });
 
-  // 2. Split evenly across K months (e.g., Dec + Jan or 2-4 pay cycles)
-  const k = cfg.splitMonths;
-  const perMonthBonus = cfg.tetBonus / k;
-  const splitTaxable = Math.max(0, cfg.monthlySalary + perMonthBonus - shui.total - familyDed);
-  const splitMonthPitRes = progressivePit(splitTaxable, cfg.taxRule);
-  const splitBonusPit = Math.max(0, Math.round(k * (splitMonthPitRes.tax - regularPitRes.tax)));
-  const splitBonusNet = Math.max(0, cfg.tetBonus - splitBonusPit);
-  const splitSaved = Math.max(0, lumpBonusPit - splitBonusPit);
+  function projectTaxRule(id, paramsRef) {
+    const p = DESC.params[paramsRef];
+    return Object.freeze({
+      id,
+      personalDed: Number(p.personalDed),
+      dependentDed: Number(p.dependentDed),
+      bhxhBhytCap: Number(p.bhxhBhytCap),
+      bhtnCap: Number(p.bhtnCap),
+      brackets: Object.freeze(
+        p.brackets.map(b => Object.freeze([b.upTo === null ? Infinity : Number(b.upTo), Number(b.rateNum) / 10000]))
+      )
+    });
+  }
 
-  // 3. Annual tax finalization (Quyet toan thue): 12 steady months + bonus
-  const annualNetIncomeAfterShuiAndDed = 12 * (cfg.monthlySalary - shui.total - familyDed) + cfg.tetBonus;
-  const annualAvgTaxable = Math.max(0, annualNetIncomeAfterShuiAndDed / 12);
-  const annualPitRes = progressivePit(annualAvgTaxable, cfg.taxRule);
-  const totalAnnualPit = Math.round(12 * annualPitRes.tax);
-  const regularAnnualPit = Math.round(12 * regularPitRes.tax);
-  const annualBonusPit = Math.max(0, totalAnnualPit - regularAnnualPit);
-  const annualBonusNet = Math.max(0, cfg.tetBonus - annualBonusPit);
-  const overWithheldRefund = Math.max(0, lumpBonusPit - annualBonusPit);
+  const TAX_RULES = Object.freeze({
+    pit2026: projectTaxRule('pit2026', 'vn2026'),
+    pit2025: projectTaxRule('pit2025', 'vn2025')
+  });
 
-  const effectiveLumpRate = cfg.tetBonus > 0 ? lumpBonusPit / cfg.tetBonus : 0;
-  const effectiveAnnualRate = cfg.tetBonus > 0 ? annualBonusPit / cfg.tetBonus : 0;
+  const RULE_EVAL_DATE = Object.freeze({
+    pit2026: '2026-06-01',
+    pit2025: '2025-06-01'
+  });
 
-  let status = 'low';
-  if (cfg.tetBonus === 0 || lumpBonusPit === 0) status = 'zero';
-  else if (lumpPitRes.topRate > regularPitRes.topRate || overWithheldRefund >= 500_000) status = 'spike';
+  // Exact gross monthly salaries where (salary - SHUI - personalDed) === 0 VND (0 dependents).
+  const ZERO_TAXABLE_BASE_SALARY = Object.freeze({
+    pit2026: '17318436',
+    pit2025: '12290503'
+  });
+
+  // Anchor the native step grid at the entered value, including off-grid amounts.
+  function sliderBounds(value) {
+    const step = 1;
+    const min = Number((value % step).toFixed(8));
+    const max = Math.min(500, Math.max(150, Math.ceil(value / 150) * 150));
+    return { min, max };
+  }
+
+  function needsLawReview(now = new Date()) {
+    return CK.checkLawReviewDue(LAW_META, now).due;
+  }
+
+  function clampNumber(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function normalizeConfig(input = {}) {
+    const monthlySalary = Math.round(clampNumber(input.monthlySalary, 1_000_000, 500_000_000, 25_000_000));
+    const tetBonus = Math.round(clampNumber(input.tetBonus, 0, 1_500_000_000, 25_000_000));
+    const dependents = Math.round(clampNumber(input.dependents, 0, 10, 0));
+    const rawSplit = Math.round(clampNumber(input.splitMonths, 2, 4, 2));
+    const splitMonths = [2, 3, 4].includes(rawSplit) ? rawSplit : 2;
+    const taxRule = input.taxRule === 'pit2025' ? 'pit2025' : 'pit2026';
+    return { monthlySalary, tetBonus, dependents, splitMonths, taxRule };
+  }
+
+  function getRule(taxRule) {
+    return TAX_RULES[taxRule === 'pit2025' ? 'pit2025' : 'pit2026'];
+  }
+
+  function toNum(v) {
+    if (typeof v === 'bigint') return CK.toSafeIntegerOrThrow(v);
+    return Number(v);
+  }
+
+  function evalKit(cfg) {
+    const res = engine.evaluate(
+      {
+        monthlySalary: String(cfg.monthlySalary),
+        tetBonus: String(cfg.tetBonus),
+        dependents: String(cfg.dependents),
+        splitMonths: String(cfg.splitMonths)
+      },
+      { evaluationDate: RULE_EVAL_DATE[cfg.taxRule] }
+    );
+    if (!res || !res.actionsAllowed) {
+      throw new Error('vn-tet-bonus engine evaluation failed: ' + (res?.reason || 'unknown'));
+    }
+    return res.snapshot.outputs;
+  }
+
+  function computeMonthlyShui(monthlySalary, taxRule) {
+    const key = taxRule === 'pit2025' ? 'pit2025' : 'pit2026';
+    const s = Math.max(0, Math.round(Number(monthlySalary) || 0));
+    if (s === 0) return { bhxh: 0, bhyt: 0, bhtn: 0, total: 0 };
+    // Reuse engine directly when within descriptor salary bounds; clamp to ceiling above 500M.
+    const clampedSalary = Math.min(500_000_000, Math.max(1_000_000, s));
+    if (s >= 1_000_000) {
+      const out = evalKit({ monthlySalary: clampedSalary, tetBonus: 0, dependents: 0, splitMonths: 2, taxRule: key });
+      return { bhxh: toNum(out.bhxh), bhyt: toNum(out.bhyt), bhtn: toNum(out.bhtn), total: toNum(out.shuiTotal) };
+    }
+    const bhxh = toNum(CK.divRoundBigInt(BigInt(s) * 80n, 1000n, 'HALF_UP'));
+    const bhyt = toNum(CK.divRoundBigInt(BigInt(s) * 15n, 1000n, 'HALF_UP'));
+    const bhtn = toNum(CK.divRoundBigInt(BigInt(s) * 10n, 1000n, 'HALF_UP'));
+    return { bhxh, bhyt, bhtn, total: bhxh + bhyt + bhtn };
+  }
+
+  function progressivePit(taxableMonthly, taxRule) {
+    const key = taxRule === 'pit2025' ? 'pit2025' : 'pit2026';
+    const t = Math.max(0, Math.round(Number(taxableMonthly) || 0));
+    if (t <= 0) return { tax: 0, topRate: 0 };
+    const bonus = Math.min(1_500_000_000, t);
+    const res = engine.evaluate(
+      {
+        monthlySalary: ZERO_TAXABLE_BASE_SALARY[key],
+        tetBonus: String(bonus),
+        dependents: '0',
+        splitMonths: '2'
+      },
+      { evaluationDate: RULE_EVAL_DATE[key] }
+    );
+    if (!res || !res.actionsAllowed) {
+      throw new Error('vn-tet-bonus progressivePit failed: ' + (res?.reason || 'unknown'));
+    }
+    const o = res.snapshot.outputs;
+    return { tax: toNum(o.lumpMonthPit), topRate: toNum(o.lumpTopRateBps) / 10000 };
+  }
+
+  function analyzeBonusTax(input = {}) {
+    const cfg = normalizeConfig(input);
+    const rule = getRule(cfg.taxRule);
+    const o = evalKit(cfg);
+    const lumpBonusPit = toNum(o.lumpBonusPit);
+    const annualBonusPit = toNum(o.annualBonusPit);
+    const effectiveLumpRate = cfg.tetBonus > 0 ? lumpBonusPit / cfg.tetBonus : 0;
+    const effectiveAnnualRate = cfg.tetBonus > 0 ? annualBonusPit / cfg.tetBonus : 0;
+    const status = o.isZeroTax ? 'zero' : (o.isSpike ? 'spike' : 'low');
+
+    return {
+      config: cfg,
+      rule,
+      bonusBhxh: toNum(o.bonusBhxh),
+      shui: {
+        bhxh: toNum(o.bhxh),
+        bhyt: toNum(o.bhyt),
+        bhtn: toNum(o.bhtn),
+        total: toNum(o.shuiTotal)
+      },
+      familyDed: toNum(o.familyDed),
+      regular: {
+        taxable: toNum(o.regularTaxable),
+        pit: toNum(o.regularPit),
+        net: toNum(o.regularNet),
+        topRate: toNum(o.regularTopRateBps) / 10000
+      },
+      lump: {
+        taxable: toNum(o.lumpTaxable),
+        monthPit: toNum(o.lumpMonthPit),
+        bonusPit: lumpBonusPit,
+        bonusNet: toNum(o.lumpBonusNet),
+        monthTotalNet: toNum(o.lumpMonthTotalNet),
+        topRate: toNum(o.lumpTopRateBps) / 10000,
+        effectiveRate: effectiveLumpRate
+      },
+      split: {
+        months: toNum(o.splitMonthsOut),
+        perMonthBonus: cfg.tetBonus / cfg.splitMonths,
+        bonusPit: toNum(o.splitBonusPit),
+        bonusNet: toNum(o.splitBonusNet),
+        savedVsLump: toNum(o.splitSavedVsLump),
+        topRate: toNum(o.splitTopRateBps) / 10000
+      },
+      annual: {
+        bonusPit: annualBonusPit,
+        bonusNet: toNum(o.annualBonusNet),
+        overWithheldRefund: toNum(o.annualOverWithheldRefund),
+        topRate: toNum(o.annualTopRateBps) / 10000,
+        effectiveRate: effectiveAnnualRate
+      },
+      status
+    };
+  }
 
   return {
-    config: cfg,
-    rule,
-    shui,
-    familyDed,
-    regular: {
-      taxable: regularTaxable,
-      pit: regularPit,
-      net: regularNet,
-      topRate: regularPitRes.topRate
-    },
-    lump: {
-      taxable: lumpTaxable,
-      monthPit: lumpMonthPit,
-      bonusPit: lumpBonusPit,
-      bonusNet: lumpBonusNet,
-      monthTotalNet: lumpMonthTotalNet,
-      topRate: lumpPitRes.topRate,
-      effectiveRate: effectiveLumpRate
-    },
-    split: {
-      months: k,
-      perMonthBonus,
-      bonusPit: splitBonusPit,
-      bonusNet: splitBonusNet,
-      savedVsLump: splitSaved,
-      topRate: splitMonthPitRes.topRate
-    },
-    annual: {
-      bonusPit: annualBonusPit,
-      bonusNet: annualBonusNet,
-      overWithheldRefund,
-      topRate: annualPitRes.topRate,
-      effectiveRate: effectiveAnnualRate
-    },
-    status
-  };
-}
-
-if (typeof module !== 'undefined') {
-  module.exports = {
-    LAW_META, needsLawReview, sliderBounds,
+    LAW_META,
+    needsLawReview,
+    sliderBounds,
     TAX_RULES,
     normalizeConfig,
     computeMonthlyShui,
     progressivePit,
     analyzeBonusTax
   };
-}
+});

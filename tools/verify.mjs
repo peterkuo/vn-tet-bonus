@@ -382,3 +382,74 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine calculator-kit adapter matches independent oracle dataset and invariants', () => {
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  assert.equal(oracleDoc.appId, 'vn-tet-bonus');
+  assert.equal(calc.LAW_META.reviewDue, desc.LAW_META.reviewDue);
+  assert.equal(calc.LAW_META.region, 'VN');
+  for (const oc of oracleDoc.cases) {
+    const taxRule = oc.ruleVersion === 'vn-2025' ? 'pit2025' : 'pit2026';
+    const res = calc.analyzeBonusTax({
+      monthlySalary: Number(oc.input.monthlySalary),
+      tetBonus: Number(oc.input.tetBonus),
+      dependents: Number(oc.input.dependents),
+      splitMonths: Number(oc.input.splitMonths),
+      taxRule
+    });
+    assert.equal(res.bonusBhxh, 0, oc.id + ' bonusBhxh');
+    assert.equal(res.lump.bonusNet + res.lump.bonusPit, res.config.tetBonus, oc.id + ' lump conservation');
+    assert.equal(res.split.bonusNet + res.split.bonusPit, res.config.tetBonus, oc.id + ' split conservation');
+    assert.equal(res.annual.bonusNet + res.annual.bonusPit, res.config.tetBonus, oc.id + ' annual conservation');
+    const flat = {
+      tetBonusOut: String(res.config.tetBonus),
+      bonusBhxh: String(res.bonusBhxh),
+      bhxh: String(res.shui.bhxh),
+      bhyt: String(res.shui.bhyt),
+      bhtn: String(res.shui.bhtn),
+      shuiTotal: String(res.shui.total),
+      familyDed: String(res.familyDed),
+      regularTaxable: String(res.regular.taxable),
+      regularPit: String(res.regular.pit),
+      regularTopRateBps: String(Math.round(res.regular.topRate * 10000)),
+      lumpTaxable: String(res.lump.taxable),
+      lumpMonthPit: String(res.lump.monthPit),
+      lumpBonusPit: String(res.lump.bonusPit),
+      lumpBonusNet: String(res.lump.bonusNet),
+      lumpTopRateBps: String(Math.round(res.lump.topRate * 10000)),
+      splitBonusPit: String(res.split.bonusPit),
+      splitBonusNet: String(res.split.bonusNet),
+      splitSavedVsLump: String(res.split.savedVsLump),
+      annualBonusPit: String(res.annual.bonusPit),
+      annualBonusNet: String(res.annual.bonusNet),
+      annualOverWithheldRefund: String(res.annual.overWithheldRefund),
+      isZeroTax: res.status === 'zero',
+      isBracketJump: res.lump.topRate > res.regular.topRate,
+      isSpike: res.status === 'spike'
+    };
+    for (const [k, v] of Object.entries(oc.expected)) {
+      assert.deepEqual(flat[k], v, `${oc.id}.${k}`);
+    }
+  }
+});
+
+test('progressivePit and computeMonthlyShui compatibility exports stay exact', () => {
+  assert.deepEqual(calc.progressivePit(0, 'pit2026'), { tax: 0, topRate: 0 });
+  assert.deepEqual(calc.progressivePit(10_000_000, 'pit2026'), { tax: 500_000, topRate: 0.05 });
+  assert.deepEqual(calc.progressivePit(22_400_000, 'pit2026'), { tax: 1_740_000, topRate: 0.1 });
+  assert.deepEqual(calc.progressivePit(5_000_000, 'pit2025'), { tax: 250_000, topRate: 0.05 });
+  assert.equal(calc.computeMonthlyShui(500_000, 'pit2026').total, 52_500);
+  assert.equal(calc.computeMonthlyShui(50_600_000, 'pit2026').bhxh, 4_048_000);
+  assert.equal(calc.computeMonthlyShui(106_200_000, 'pit2026').bhtn, 1_062_000);
+});
+
+test('vn-tet-bonus.state.v1 storage format preserves data across normalize and rollback', () => {
+  const savedV1 = { schemaVersion: 1, monthlySalary: 30_000_000, tetBonus: 45_000_000, dependents: 2, splitMonths: 3, taxRule: 'pit2025' };
+  const loaded = calc.normalizeConfig(savedV1);
+  assert.deepEqual(loaded, { monthlySalary: 30_000_000, tetBonus: 45_000_000, dependents: 2, splitMonths: 3, taxRule: 'pit2025' });
+  const roundTripped = calc.normalizeConfig(JSON.parse(JSON.stringify({ ...loaded, schemaVersion: 1 })));
+  assert.deepEqual(roundTripped, loaded);
+  const corrupt = calc.normalizeConfig({ monthlySalary: NaN, tetBonus: -50, dependents: 99, splitMonths: 9, taxRule: 'bad' });
+  assert.deepEqual(corrupt, { monthlySalary: 25_000_000, tetBonus: 0, dependents: 10, splitMonths: 4, taxRule: 'pit2026' });
+});

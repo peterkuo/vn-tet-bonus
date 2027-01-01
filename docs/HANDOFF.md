@@ -55,3 +55,12 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-tet-bonus
 - verify 與 regression 共 21 項通過，嚴格 lint 0 錯誤 0 警告，smoke 8/8。Edge 桌機 1280×800、手機 390×844 模擬與操作截圖評審 2.1 得 93/100，零 P0／P1。R203 見下。
 - R105、R110、R099、R053、R203 通過。輸入月薪點倍率即算，超限阻擋複製。P2 手機越文貨幣符號換行。
 - 保留原始 docs/REVIEW.md 作為早期設計紀錄。維持雙語 Beta、公開名稱 18 語，僅本機交付，待同一提交獨立通過後由 GH 發布員處理。
+
+## 2027-01-01 · v002 Beta · A 軌 `calculator-kit` 同位取代完成
+
+- **單一引擎換代**：依 `docs/LAW-SPEC.md`（R0-VERIFIED）撰寫 `tools/calculator-kit/descriptor.json`（含 `vn-2025` / `vn-2026` 雙半開區間 `ruleSets`）與獨立 `tools/oracles/index.json`（9 筆官方／手算／回歸 Oracle 與 `r230Probes`），編譯產出 `calc-kit.js`、`calc-descriptor.js` 與單倉自含 `tools/calculator-kit/*`、`tools/batch-profile.json`、`tools/batch-probes.mjs`。`calc.js` 改為零重複公式的薄適配器，保留完整匯出 API（`LAW_META`、`needsLawReview`、`sliderBounds`、`TAX_RULES`、`normalizeConfig`、`computeMonthlyShui`、`progressivePit`、`analyzeBonusTax`）並保留 `reviewDue: '2026-12-31'` 不順延。
+- **Parity Matrix（零功能閹割）**：薪資／獎金步進與動態錨定滑桿（150/151/500 左右鍵步進 1 往返）、`1×/1.5×/2×/3×` 倍數一次填入、扶養人 `0–4`（引擎 `0–10`）、分 2–4 月、2025/2026 稅制切換、13 薪免繳 SHUI、雙語 `vi`/`en`、雙導流（`#share` 頂端／`#moreApps` 底部）、`vn-tet-bonus.state.v1` 與 `vn-tet-bonus.language` 儲存鍵全數 `preserved`；順手修復兩項 UI 細節（手機越文 `#refundDiffValue` `₫` 單行不換行、`#undoBtn` 補齊 `44×44px` 最小熱區）。
+- **三方對拍與修復（`corrected`）**：2,500 組（舊引擎 × `calculator-kit` × 獨立 BigInt 有理數 Oracle，含 12,500 次不變量驗證）達成 **0 退步、0 未決差異、0 bothWrong**，並修正舊版 JS 浮點數在極端 1 VND 邊界與分期／年終 `.5` 進位的 **48 筆 1-VND 誤差**（`ALL_48_MAX_DIFF = 1`）。已通過變形測試、突變測試與 `v1 → v2 → 編輯 → 回退 v1 → 再編輯 → 重升 v2` 雙向無損回退演練（含毀損 `v2` 保護）。
+- **版號與離線同步**：`version.js` 進版為 `v002`（`origin/main` 為 `v001`），`sw.js` 與 `index.html` 納入 `calc-kit.js` / `calc-descriptor.js`，重建零 CDN `offline.html`。
+- **驗收全綠**：`tools/verify.mjs` 22/22、`tools/regression.test.mjs` 2/2、`verify-calc-app.mjs vn-tet-bonus --require-law-spec --smoke` PASS（9 Oracles / 7 R230 checks）、`stability-lint --strict` 0 error / 0 warn、`stability-smoke` 8/8、CDP 實機桌機 `1280×800`（單屏 `scrollH: 800`）與手機 `390×844`（越文／英文零溢位、零 `<44px` 按鈕、`file://offline.html` 正常）與 R203 最短路徑自評 94/100（0 P0/P1）。
+- **發布狀態**：已完成 `git commit & push` 至 `origin/main` 並執行 `publish-app.mjs vn-tet-bonus --sync --queue` 投遞 `directory-queue`，鎖已釋放。

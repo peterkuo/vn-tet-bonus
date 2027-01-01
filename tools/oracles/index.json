@@ -1,0 +1,506 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "vn-tet-bonus",
+  "cases": [
+    {
+      "id": "VN-TET-LAW-CASE1-30M-12M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor-Code-45/2019/QH14-Art104",
+        "Law-109/2025/QH15",
+        "Res-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "monthlySalary": "30000000",
+        "tetBonus": "30000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "tetBonusOut": "30000000",
+        "bonusBhxh": "0",
+        "shuiTotal": "3150000",
+        "regularTaxable": "11350000",
+        "regularPit": "635000",
+        "lumpMonthPit": "4770000",
+        "lumpBonusPit": "4135000",
+        "lumpBonusNet": "25865000",
+        "splitBonusPit": "3000000",
+        "splitBonusNet": "27000000",
+        "splitSavedVsLump": "1135000",
+        "annualBonusPit": "3000000",
+        "annualOverWithheldRefund": "1135000",
+        "isBracketJump": true,
+        "isSpike": true
+      },
+      "derivation": [
+        "12/12 months * 1.0x * 30,000,000 = 30,000,000 VND gross bonus; SHUI on bonus = 0 VND (Art. 104)",
+        "Regular SHUI = 30,000,000 * 10.5% = 3,150,000; familyDed = 15,500,000; regularTaxable = 11,350,000",
+        "regularPit = 10M*5% + 1.35M*10% = 635,000; lumpTaxable = 41,350,000 => 500k + 2M + 2.27M = 4,770,000",
+        "lumpBonusPit = 4,770,000 - 635,000 = 4,135,000; split 2x15M => 2*(2,135,000-635,000) = 3,000,000; annual => 30M*10% = 3,000,000"
+      ]
+    },
+    {
+      "id": "VN-TET-LAW-CASE2-PRORATED-6M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor-Code-45/2019/QH14-Art104",
+        "Law-109/2025/QH15"
+      ],
+      "input": {
+        "monthlySalary": "30000000",
+        "tetBonus": "15000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "tetBonusOut": "15000000",
+        "bonusBhxh": "0",
+        "regularPit": "635000",
+        "lumpMonthPit": "2135000",
+        "lumpBonusPit": "1500000",
+        "lumpBonusNet": "13500000",
+        "isBracketJump": false,
+        "annualOverWithheldRefund": "0"
+      },
+      "derivation": [
+        "Prorated 6/12 months * 1.0x * 30,000,000 = 15,000,000 VND gross bonus; BHXH on bonus = 0 VND",
+        "lumpTaxable = 11,350,000 + 15,000,000 = 26,350,000 (stays inside 10% bracket: 10M-30M)",
+        "lumpBonusPit = 15,000,000 * 10% = 1,500,000 VND; net = 13,500,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TET-LAW-CASE3-4-20M-AGGREGATION",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Law-109/2025/QH15",
+        "Res-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "monthlySalary": "20000000",
+        "tetBonus": "20000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "bonusBhxh": "0",
+        "shuiTotal": "2100000",
+        "regularTaxable": "2400000",
+        "regularPit": "120000",
+        "lumpTaxable": "22400000",
+        "lumpMonthPit": "1740000",
+        "lumpBonusPit": "1620000",
+        "lumpBonusNet": "18380000",
+        "isBracketJump": true
+      },
+      "derivation": [
+        "insOnSalary = 20,000,000 * 10.5% = 2,100,000; regularTaxable = 20M - 2.1M - 15.5M = 2,400,000",
+        "pitRegular = 2,400,000 * 5% = 120,000 VND",
+        "combinedTaxable = 22,400,000 => 10M*5% + 12.4M*10% = 1,740,000 VND",
+        "incrementalBonusPit = 1,740,000 - 120,000 = 1,620,000 VND; netBonus = 18,380,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TET-LAW-CASE5-ZERO-BONUS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Labor-Code-45/2019/QH14-Art104"
+      ],
+      "input": {
+        "monthlySalary": "20000000",
+        "tetBonus": "0",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "tetBonusOut": "0",
+        "bonusBhxh": "0",
+        "lumpBonusPit": "0",
+        "lumpBonusNet": "0",
+        "annualOverWithheldRefund": "0",
+        "isZeroTax": true,
+        "isSpike": false
+      },
+      "derivation": [
+        "Zero bonus multiplier yields 0 VND bonus, 0 VND incremental PIT, 0 VND BHXH, and zero status"
+      ]
+    },
+    {
+      "id": "VN-TET-SHUI-CAP-60M-2026",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Decree-161/2026/ND-CP",
+        "Decree-293/2025/ND-CP"
+      ],
+      "input": {
+        "monthlySalary": "60000000",
+        "tetBonus": "60000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "bhxh": "4048000",
+        "bhyt": "759000",
+        "bhtn": "600000",
+        "shuiTotal": "5407000"
+      },
+      "derivation": [
+        "BHXH/BHYT capped at 50,600,000: 8% = 4,048,000; 1.5% = 759,000",
+        "BHTN uncapped below 106,200,000: 60,000,000 * 1% = 600,000",
+        "shuiTotal = 4,048,000 + 759,000 + 600,000 = 5,407,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TET-UNUSED-DEDUCTION-ANNUAL-REFUND",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Law-109/2025/QH15",
+        "Res-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "monthlySalary": "15000000",
+        "tetBonus": "25000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "shuiTotal": "1575000",
+        "regularTaxable": "0",
+        "regularPit": "0",
+        "regularTopRateBps": "0",
+        "lumpBonusPit": "1792500",
+        "splitBonusPit": "1085000",
+        "splitSavedVsLump": "707500",
+        "annualBonusPit": "5000",
+        "annualOverWithheldRefund": "1787500",
+        "isBracketJump": true,
+        "isSpike": true
+      },
+      "derivation": [
+        "15M - 1.575M SHUI - 15.5M personalDed = -2.075M unused monthly deduction",
+        "Lump taxable = 22.925M => 500k + 1.2925M = 1,792,500 VND PIT",
+        "Split 2 mos scaled taxable = -4.15M + 25M = 20.85M (thresholds x2: 20M/60M) => 1M + 85k = 1,085,000 VND",
+        "Annual taxable = 12*(-2.075M) + 25M = 100,000 VND => 5% = 5,000 VND; refund = 1,787,500 VND"
+      ]
+    },
+    {
+      "id": "VN-TET-SPIKE-25M-50M-2026",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Law-109/2025/QH15",
+        "Res-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "monthlySalary": "25000000",
+        "tetBonus": "50000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "regularTopRateBps": "500",
+        "regularPit": "343750",
+        "lumpTopRateBps": "2000",
+        "lumpBonusPit": "7531250",
+        "lumpBonusNet": "42468750",
+        "splitBonusPit": "5062500",
+        "splitSavedVsLump": "2468750",
+        "annualBonusPit": "3125000",
+        "annualOverWithheldRefund": "4406250",
+        "isSpike": true
+      },
+      "derivation": [
+        "SHUI = 2.625M; regularTaxable = 6.875M => 343,750 (5% bracket)",
+        "Lump taxable = 56.875M => 500k + 2M + 26.875M*20% = 7,875,000 => bonus PIT = 7,531,250 (20% bracket)",
+        "Split 2 mos (31.875M/mo) => 2*(2,875,000 - 343,750) = 5,062,500; saved = 2,468,750",
+        "Annual scaled taxable = 132.5M (x12 thresholds 120M/360M) => 6M + 1.25M - 4.125M = 3,125,000; refund = 4,406,250"
+      ]
+    },
+    {
+      "id": "VN-TET-2025-RULE-25M-25M-1DEP-3MOS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Res-954/2020/UBTVQH14"
+      ],
+      "input": {
+        "monthlySalary": "25000000",
+        "tetBonus": "25000000",
+        "dependents": "1",
+        "splitMonths": "3"
+      },
+      "expected": {
+        "familyDed": "15400000",
+        "regularTaxable": "6975000",
+        "regularPit": "447500",
+        "lumpBonusPit": "4297500",
+        "lumpBonusNet": "20702500",
+        "splitBonusPit": "3296250",
+        "splitSavedVsLump": "1001250",
+        "annualBonusPit": "2500000",
+        "annualOverWithheldRefund": "1797500"
+      },
+      "derivation": [
+        "2025 rules: personal 11M + 1 dep 4.4M = 15.4M; SHUI = 2.625M; regularTaxable = 6.975M",
+        "regularPit (7-tier) = 5M*5% + 1.975M*10% = 447,500 VND",
+        "lumpTaxable = 31.975M => 250k + 500k + 1.2M + 13.975M*20% = 4,745,000 => bonus PIT = 4,297,500",
+        "split 3 mos scaled = 45.925M (x3 thresholds 15M/30M/54M) => 750k + 1.5M + 2,388,750 - 1,342,500 = 3,296,250",
+        "annual scaled = 108.7M (x12 thresholds 60M/120M) => 3M + 4.87M - 5.37M = 2,500,000; refund = 1,797,500"
+      ]
+    },
+    {
+      "id": "VN-TET-MAX-500M-3X-2026",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "Law-109/2025/QH15",
+        "Decree-161/2026/ND-CP",
+        "Decree-293/2025/ND-CP"
+      ],
+      "input": {
+        "monthlySalary": "500000000",
+        "tetBonus": "1500000000",
+        "dependents": "0",
+        "splitMonths": "2"
+      },
+      "expected": {
+        "bhxh": "4048000",
+        "bhyt": "759000",
+        "bhtn": "1062000",
+        "shuiTotal": "5869000",
+        "lumpBonusPit": "525000000",
+        "lumpBonusNet": "975000000",
+        "annualOverWithheldRefund": "0"
+      },
+      "derivation": [
+        "SHUI capped at 50.6M (BHXH+BHYT = 4,807,000) and 106.2M (BHTN = 1,062,000) => 5,869,000",
+        "Regular and lump taxable both exceed 100M top bracket => entire 1.5B bonus taxed at 35% = 525,000,000",
+        "netBonus = 1,500,000,000 - 525,000,000 = 975,000,000 VND (975M + 525M = 1,500M conservation)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "VN-TET-AMOUNT-001: Whole non-negative VND up to 1,500,000,000, comma grouping, full-width digits",
+      "digits": 0,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "1500000000",
+      "grouped": [
+        "25,000,000",
+        25000000
+      ],
+      "extra": [
+        [
+          "123.45",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "５００",
+          500
+        ],
+        [
+          "-1000",
+          null
+        ],
+        [
+          "1500000001",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthlySalaryField": {
+        "basis": "VN-TET-FIELD-SALARY: Out-of-range or invalid salary retracts lumpBonusNet and recovers cleanly",
+        "field": "monthlySalary",
+        "outputId": "lumpBonusNet",
+        "valid": [
+          "25000000",
+          22468750
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "999999",
+            null
+          ],
+          [
+            "500000001",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "25000000.5",
+            null
+          ],
+          [
+            "25,000,000",
+            22468750
+          ]
+        ]
+      },
+      "tetBonusField": {
+        "basis": "VN-TET-FIELD-BONUS: Out-of-range or invalid bonus retracts lumpBonusNet and recovers cleanly",
+        "field": "tetBonus",
+        "outputId": "lumpBonusNet",
+        "valid": [
+          "25000000",
+          22468750
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1500000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "50,000,000",
+            42468750
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "bhxhBhytCap2026": {
+        "basis": "VN-TET-CAP-BHXH-2026: Decree 161/2026 50,600,000 VND ceiling (8% below/at/above cap)",
+        "field": "monthlySalary",
+        "outputId": "bhxh",
+        "before": [
+          "50599900",
+          4047992
+        ],
+        "at": [
+          "50600000",
+          4048000
+        ],
+        "after": [
+          "50600100",
+          4048000
+        ]
+      },
+      "bhtnCap2026": {
+        "basis": "VN-TET-CAP-BHTN-2026: Decree 293/2025 106,200,000 VND Region I ceiling (1% below/at/above cap)",
+        "field": "monthlySalary",
+        "outputId": "bhtn",
+        "before": [
+          "106199900",
+          1061999
+        ],
+        "at": [
+          "106200000",
+          1062000
+        ],
+        "after": [
+          "106200100",
+          1062000
+        ]
+      },
+      "pitRuleYearBoundary": {
+        "basis": "VN-TET-YEAR-BOUNDARY: 2025-12-31 uses 11M personal deduction; 2026-01-01 uses 15.5M personal deduction",
+        "field": "evaluationDate",
+        "outputId": "familyDed",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31",
+            "dependents": "0"
+          },
+          11000000
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01",
+            "dependents": "0"
+          },
+          15500000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-01-02",
+            "dependents": "0"
+          },
+          15500000
+        ]
+      },
+      "pitBracket2026Jump": {
+        "basis": "VN-TET-BRACKET-2026: salary 20M (regular taxable 2.4M) + bonus 7.6M hits 10,000,000 VND (5% -> 10%)",
+        "field": "tetBonus",
+        "outputId": "lumpTopRateBps",
+        "before": [
+          {
+            "monthlySalary": "20000000",
+            "tetBonus": "7599999",
+            "dependents": "0"
+          },
+          500
+        ],
+        "at": [
+          {
+            "monthlySalary": "20000000",
+            "tetBonus": "7600000",
+            "dependents": "0"
+          },
+          500
+        ],
+        "after": [
+          {
+            "monthlySalary": "20000000",
+            "tetBonus": "7600001",
+            "dependents": "0"
+          },
+          1000
+        ]
+      }
+    }
+  }
+}
